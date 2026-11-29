@@ -22,10 +22,12 @@ from pondie.extraction.parse import TableParse
 from pondie.extraction.prompt import render
 from pondie.extraction.record import fix
 from pondie.extraction.stages import SignSplit
-from pondie.formats import coordinate_parse, parse_keys
+from pondie.formats import coordinate_parse, parse_keys, record_links
 
 STUDY = "gx2zzUbbydf9"
 FIXTURE = Path(__file__).parent / "fixtures" / "coordinate_parse" / STUDY
+PO_SIL, PC_SIL = "analysis#cb3d034ab6f29bd0", "analysis#4676bae78d89db85"
+PO_NO = "analysis#94744710d9bcdd01"
 
 
 def _field(value):
@@ -287,72 +289,43 @@ def test_listing_shows_a_proposed_non_result_role(corpus):
     assert "role anchor (seed), proposed" in line
 
 
-def test_record_links_resolve_to_parse_keys_end_to_end(corpus):
-    paper = Paper(study_id=STUDY, root=corpus)
-    body = {
-        "analyses": [
-            {"local_id": "a1", "name": "PO > NO", "tables": ["tbl0004"]},
-            {
-                "local_id": "a2",
-                "name": "PO > Sil",
-                "source_table_analysis": _field("analysis#cb3d034ab6f29bd0"),
-            },
-            {"local_id": "a3", "name": "Made up", "source_table_analysis": "tbl0003#9"},
-        ]
-    }
-    notes = fix.resolve_source_table_analysis(body, paper.parse)
-    a1, a2, a3 = body["analyses"]
-    assert a1["source_table_analysis"]["value"] == "analysis#21803e7d543d0a3f"
-    assert a2["source_table_analysis"]["value"] == "analysis#cb3d034ab6f29bd0"
-    assert "source_table_analysis" not in a3
-    assert any("'tbl0003#9' names no parsed row group" in n for n in notes)
-
-
-PO_SIL, PC_SIL = "analysis#cb3d034ab6f29bd0", "analysis#4676bae78d89db85"
-PO_NO = "analysis#94744710d9bcdd01"
-
-
 def test_stage1_keys_in_an_existing_record_map_to_the_parse(corpus):
     paper = Paper(study_id=STUDY, root=corpus)
     body = {
-        "analyses": [
+        "analyses": [{"local_id": "a1"}, {"local_id": "a2"}, {"local_id": "a3"}],
+        "coordinate_sets": [
             # stage 1's third tbl0003 entry is "PO > NO"
-            {"local_id": "a1", "name": "x", "source_table_analysis": _field("tbl0003#3")},
+            {"local_id": "tbl0003#3", "analyses": ["a1"]},
             # "PO > Sil" and "PC > Sil": one sentence, one peak, two analyses
-            {"local_id": "a2", "name": "y", "source_table_analysis": "text#1"},
-            {"local_id": "a3", "name": "z", "source_table_analysis": "text#3"},
+            {"local_id": "text#1", "analyses": ["a2"]},
+            {"local_id": "text#3", "analyses": ["a3"]},
         ],
-        "coordinate_sets": [{"local_id": "tbl0003#3"}],
     }
     fix.map_legacy_keys(body, paper.parse)
-    a1, a2, a3 = body["analyses"]
-    assert a1["source_table_analysis"]["value"] == PO_NO
-    assert body["coordinate_sets"][0]["local_id"] == PO_NO
-    assert (a2["source_table_analysis"], a3["source_table_analysis"]) == (PO_SIL, PC_SIL)
+    assert [c["local_id"] for c in body["coordinate_sets"]] == [PO_NO, PO_SIL, PC_SIL]
 
 
 def test_a_stage1_key_for_an_analysis_the_parse_lacks_is_left_and_reported(corpus):
     raw = _raw(corpus)
     raw["analyses"] = [a for a in raw["analyses"] if a["key"] != PC_SIL]
     _write_raw(corpus, raw)
-    body = {"analyses": [{"local_id": "a3", "source_table_analysis": "text#3"}]}
+    body = {"coordinate_sets": [{"local_id": "text#3", "analyses": ["a3"]}]}
     notes = fix.map_legacy_keys(body, Paper(study_id=STUDY, root=corpus).parse)
-    assert body["analyses"][0]["source_table_analysis"] == "text#3"
-    assert any("'text#3' left: no analysis of the parse has its table and name" in n for n in notes)
+    assert body["coordinate_sets"][0]["local_id"] == "text#3"
+    assert any("coordinate_sets['text#3']: left: no analysis of the parse has its table and name"
+               in n for n in notes)
 
 
 def test_a_parse_key_the_record_already_holds_is_not_given_to_a_second(corpus):
     body = {
-        "analyses": [
-            {"local_id": "a1", "source_table_analysis": PO_NO},
-            {"local_id": "a2", "source_table_analysis": "tbl0003#3"},
+        "coordinate_sets": [
+            {"local_id": PO_NO, "analyses": ["a1"]},
+            {"local_id": "tbl0003#3", "analyses": ["a2"]},
         ],
-        "coordinate_sets": [{"local_id": PO_NO}, {"local_id": "tbl0003#3"}],
     }
     notes = fix.map_legacy_keys(body, Paper(study_id=STUDY, root=corpus).parse)
-    assert body["analyses"][1]["source_table_analysis"] == "tbl0003#3"
     assert [c["local_id"] for c in body["coordinate_sets"]] == [PO_NO, "tbl0003#3"]
-    assert sum("ambiguous" in n for n in notes) == 2
+    assert sum("ambiguous" in n for n in notes) == 1
 
 
 def test_two_same_named_stage1_entries_never_share_one_parse_key():
@@ -389,9 +362,8 @@ def test_two_same_named_sets_in_a_record_keep_two_local_ids(tmp_path):
     (study / "stage1" / "analyses.json").write_text(json.dumps(stage1))
     assert any(a["key"] == PO_NO for a in raw["analyses"])
     body = {
-        "analyses": [{"local_id": "a1", "source_table_analysis": "tbl0003#1"},
-                     {"local_id": "a2", "source_table_analysis": "tbl0003#2"}],
-        "coordinate_sets": [{"local_id": "tbl0003#1"}, {"local_id": "tbl0003#2"}],
+        "coordinate_sets": [{"local_id": "tbl0003#1", "analyses": ["a1"]},
+                            {"local_id": "tbl0003#2", "analyses": ["a2"]}],
     }
     fix.map_legacy_keys(body, study / "parse" / "coordinate_parse.json")
     ids = [c["local_id"] for c in body["coordinate_sets"]]
@@ -400,18 +372,17 @@ def test_two_same_named_sets_in_a_record_keep_two_local_ids(tmp_path):
 
 def test_stage1_keys_are_left_and_reported_without_a_stage1_to_map_from(corpus):
     shutil.rmtree(corpus / STUDY / "stage1")
-    body = {"analyses": [{"source_table_analysis": "tbl0003#3"}]}
+    body = {"coordinate_sets": [{"local_id": "tbl0003#3", "analyses": ["a1"]}]}
     notes = fix.map_legacy_keys(body, Paper(study_id=STUDY, root=corpus).parse)
-    assert body["analyses"][0]["source_table_analysis"] == "tbl0003#3"
+    assert body["coordinate_sets"][0]["local_id"] == "tbl0003#3"
     assert notes and "no stage1/analyses.json" in notes[0]
 
 
 def test_legacy_path_is_untouched_by_key_mapping(corpus):
     shutil.rmtree(corpus / STUDY / "parse")
-    body = {"analyses": [{"source_table_analysis": "tbl0003#3"}]}
+    body = {"coordinate_sets": [{"local_id": "tbl0003#3", "analyses": ["a1"]}]}
     assert fix.map_legacy_keys(body, Paper(study_id=STUDY, root=corpus).parse) == []
-    assert fix.resolve_source_table_analysis(body, Paper(study_id=STUDY, root=corpus).parse) == []
-    assert body["analyses"][0]["source_table_analysis"] == "tbl0003#3"
+    assert body["coordinate_sets"][0]["local_id"] == "tbl0003#3"
 
 
 def test_a_sign_split_in_the_parse_is_withheld_and_mirrored(corpus):
@@ -429,18 +400,14 @@ def test_a_sign_split_in_the_parse_is_withheld_and_mirrored(corpus):
     assert [e["key"] for e in doc["analyses"] if e.get("withhold")] == [inverse["key"]]
     assert inverse["key"] not in render.demandable_keys(doc)
     body = {
-        "analyses": [
-            {
-                "local_id": "a_po_no",
-                "name": _field("PO > NO"),
-                "source_table_analysis": _field(original["key"]),
-            }
-        ]
+        "analyses": [{"local_id": "a_po_no", "name": _field("PO > NO")}],
+        "coordinate_sets": [{"local_id": original["key"], "analyses": ["a_po_no"]}],
     }
     notes = fix.mirror_withheld(body, paper.parse)
     mirrored = [a for a in body["analyses"] if a.get("mirror_of") == "a_po_no"]
     assert mirrored, notes
-    assert mirrored[0]["source_table_analysis"]["value"] == inverse["key"]
+    held = next(c for c in body["coordinate_sets"] if c["local_id"] == inverse["key"])
+    assert held["analyses"] == [mirrored[0]["local_id"]]
 
 
 def test_sign_split_stage_writes_nothing_and_says_which_parse(corpus, tmp_path):
@@ -475,12 +442,8 @@ def _stage1_keyed_payloads(tmp_path: Path) -> Path:
     payloads = tmp_path / "payloads" / STUDY
     payloads.mkdir(parents=True)
     (payloads / "demands.json").write_text(json.dumps({
-        "analyses": [{
-            "local_id": "a_tbl0003_3",
-            "name": _field("PO > NO"),
-            "source_table_analysis": _field("tbl0003#3"),
-        }],
-        "coordinate_sets": [{"local_id": "tbl0003#3"}],
+        "analyses": [{"local_id": "a_tbl0003_3", "name": _field("PO > NO")}],
+        "coordinate_sets": [{"local_id": "tbl0003#3", "analyses": ["a_tbl0003_3"]}],
     }))
     return payloads
 
@@ -496,8 +459,8 @@ def test_a_stored_stage1_keyed_payload_is_remapped_when_built_on_the_parse(corpu
         parse=paper.parse,
     )
     body = record.get("study") or record
-    assert body["analyses"][0]["source_table_analysis"]["value"] == PO_NO
     assert [c["local_id"] for c in body["coordinate_sets"]] == [PO_NO]
+    assert record_links.analysis_keys(body["analyses"][0], body) == [PO_NO]
 
 
 def test_a_new_parse_makes_every_pass_stale(corpus, tmp_path):
@@ -525,13 +488,11 @@ def test_a_new_parse_makes_every_pass_stale(corpus, tmp_path):
 def test_the_id_map_follows_a_stage1_record_to_its_parse_ids(corpus, tmp_path):
     from pondie import cli
 
+    links = {"a_tbl0003_3": "tbl0003#3", "a_text_1": "text#1", "a_text_3": "text#3",
+             "a_tbl0009_1": "tbl0009#1"}
     record = {
-        "analyses": [
-            {"local_id": "a_tbl0003_3", "source_table_analysis": _field("tbl0003#3")},
-            {"local_id": "a_text_1", "source_table_analysis": _field("text#1")},
-            {"local_id": "a_text_3", "source_table_analysis": _field("text#3")},
-            {"local_id": "a_tbl0009_1", "source_table_analysis": _field("tbl0009#1")},
-        ]
+        "analyses": [{"local_id": a} for a in links],
+        "coordinate_sets": [{"local_id": k, "analyses": [a]} for a, k in links.items()],
     }
     records = tmp_path / "records"
     records.mkdir()
@@ -559,10 +520,9 @@ def test_select_joins_a_record_on_the_parse_key(corpus, tmp_path, monkeypatch):
     record = {"analyses": [{
         "local_id": "a1",
         "name": _field("PO > NO"),
-        "source_table_analysis": _field(PO_NO),
         "coordinate_space": _field("MNI"),
         "spatial_scope": _field("whole_brain"),
-    }]}
+    }], "coordinate_sets": [{"local_id": PO_NO, "analyses": ["a1"]}]}
     written = tmp_path / f"{STUDY}.extraction.json"
     written.write_text(json.dumps(record))
     outcome = select(Selection(records=(str(written),)))
@@ -599,10 +559,9 @@ def test_one_unreadable_parse_drops_its_study_and_the_others_continue(corpus, tm
     record = {"analyses": [{
         "local_id": "a1",
         "name": _field("PO > NO"),
-        "source_table_analysis": _field(PO_NO),
         "coordinate_space": _field("MNI"),
         "spatial_scope": _field("whole_brain"),
-    }]}
+    }], "coordinate_sets": [{"local_id": PO_NO, "analyses": ["a1"]}]}
     paths_written = []
     for study in ("BAD", STUDY):  # the broken one sorts first
         path = tmp_path / f"{study}.extraction.json"
@@ -613,25 +572,14 @@ def test_one_unreadable_parse_drops_its_study_and_the_others_continue(corpus, tm
     assert [r["study"] for r in outcome.rows] == [STUDY], dict(outcome.lost)
 
 
-def test_backfill_writes_the_parse_key(corpus, tmp_path):
-    from pondie.benchmark.backfill import SLOT, backfill
-
-    reference = tmp_path / "reference"
-    reference.mkdir()
-    path = reference / f"{STUDY}.extraction.json"
-    path.write_text(json.dumps({"analyses": [{"local_id": "a1", "name": _field("PC > NC")}]}))
-    backfill(reference, corpus, write=True)
-    joined = json.loads(path.read_text())["analyses"][0][SLOT]["value"]
-    assert joined == "analysis#3413a57935c7ed1f"
-
-
 def test_a_repair_prompt_names_a_parse_keyed_analysis_by_table_alone():
     from pondie.extraction.repair.stage import _located
 
-    record = {"tables": [{"local_id": "tbl3", "table_number": _field("3")}]}
-    analysis = {"tables": ["tbl3"], "source_table_analysis": _field(PO_NO)}
+    record = {"tables": [{"local_id": "tbl3", "table_number": _field("3")}],
+              "coordinate_sets": [{"local_id": PO_NO, "analyses": ["a1"]}]}
+    analysis = {"local_id": "a1", "tables": ["tbl3"]}
     assert _located(record, analysis) == " It is from Table 3."
-    analysis["source_table_analysis"] = _field("tbl0003#3")
+    record["coordinate_sets"][0]["local_id"] = "tbl0003#3"
     assert _located(record, analysis) == " It is row group 3 of Table 3."
 
 

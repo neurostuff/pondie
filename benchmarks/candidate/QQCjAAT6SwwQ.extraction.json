@@ -778,14 +778,6 @@
       "tables": [
         "tbl2"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "t0010#1",
-        "value_source": "reported",
-        "evidence": {
-          "status": "not_found"
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -1083,14 +1075,6 @@
       "tables": [
         "tbl2"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "t0010#2",
-        "value_source": "reported",
-        "evidence": {
-          "status": "not_found"
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -1388,14 +1372,6 @@
       "tables": [
         "tbl2"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "t0010#3",
-        "value_source": "reported",
-        "evidence": {
-          "status": "not_found"
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -1649,14 +1625,6 @@
       "tables": [
         "tbl2"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "t0010#4",
-        "value_source": "reported",
-        "evidence": {
-          "status": "not_found"
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -1884,14 +1852,6 @@
       "tables": [
         "tbl2"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "t0010#5",
-        "value_source": "reported",
-        "evidence": {
-          "status": "not_found"
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -2103,14 +2063,6 @@
       "tables": [
         "tbl3"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "t0015#1",
-        "value_source": "reported",
-        "evidence": {
-          "status": "not_found"
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -2349,25 +2301,6 @@
       "tables": [
         "tbl3"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "t0015#2",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "Table 4 — MI-by-group interaction effect on aINS connectivity during wakefulness.",
-                  "start_char": 35261,
-                  "end_char": 35342
-                }
-              ]
-            }
-          ]
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -4747,6 +4680,50 @@
           ]
         }
       }
+    }
+  ],
+  "coordinate_sets": [
+    {
+      "local_id": "t0010#1",
+      "analyses": [
+        "a_t0010_1"
+      ]
+    },
+    {
+      "local_id": "t0010#2",
+      "analyses": [
+        "a_t0010_2"
+      ]
+    },
+    {
+      "local_id": "t0010#3",
+      "analyses": [
+        "a_t0010_3"
+      ]
+    },
+    {
+      "local_id": "t0010#4",
+      "analyses": [
+        "a_t0010_4"
+      ]
+    },
+    {
+      "local_id": "t0010#5",
+      "analyses": [
+        "a_t0010_5"
+      ]
+    },
+    {
+      "local_id": "t0015#1",
+      "analyses": [
+        "a_t0015_1"
+      ]
+    },
+    {
+      "local_id": "t0015#2",
+      "analyses": [
+        "a_t0015_2"
+      ]
     }
   ]
 }

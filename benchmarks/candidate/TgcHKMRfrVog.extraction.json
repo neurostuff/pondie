@@ -792,25 +792,6 @@
       "tables": [
         "tbl1"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "tab1#1",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "rsFC with aSCC",
-                  "start_char": 19869,
-                  "end_char": 19883
-                }
-              ]
-            }
-          ]
-        }
-      },
       "assessments": [
         "asm_bdi"
       ]
@@ -1009,25 +990,6 @@
       "tables": [
         "tbl1"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "tab1#2",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "rsFC with rACC",
-                  "start_char": 20059,
-                  "end_char": 20073
-                }
-              ]
-            }
-          ]
-        }
-      },
       "assessments": [
         "asm_bdi"
       ]
@@ -1204,25 +1166,6 @@
       "tables": [
         "tbl1"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "tab1#4",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "rsFC with BA25",
-                  "start_char": 20439,
-                  "end_char": 20453
-                }
-              ]
-            }
-          ]
-        }
-      },
       "assessments": [
         "asm_bdi"
       ]
@@ -1496,25 +1439,6 @@
       "tables": [
         "tbl1"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "tab1#5",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "rsFC with aSCC",
-                  "start_char": 19869,
-                  "end_char": 19883
-                }
-              ]
-            }
-          ]
-        }
-      },
       "assessments": [
         "asm_bdi"
       ]
@@ -1702,25 +1626,6 @@
       "tables": [
         "tbl1"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "tab1#6",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "rsFC with aSCC",
-                  "start_char": 19869,
-                  "end_char": 19883
-                }
-              ]
-            }
-          ]
-        }
-      },
       "assessments": [
         "asm_bdi"
       ]
@@ -1981,25 +1886,6 @@
       "tables": [
         "tbl1"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "tab1#7",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "Paracentral_Lobule_L",
-                  "start_char": 21392,
-                  "end_char": 21412
-                }
-              ]
-            }
-          ]
-        }
-      },
       "assessments": [
         "asm_bdi"
       ]
@@ -2176,25 +2062,6 @@
       "tables": [
         "tbl1"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "tab1#8",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "No suprathreshold results",
-                  "start_char": 21582,
-                  "end_char": 21607
-                }
-              ]
-            }
-          ]
-        }
-      },
       "assessments": [
         "asm_bdi"
       ]
@@ -2444,25 +2311,6 @@
       "tables": [
         "tbl1"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "tab1#9",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "Paracentral_Lobule_R",
-                  "start_char": 21867,
-                  "end_char": 21887
-                }
-              ]
-            }
-          ]
-        }
-      },
       "assessments": [
         "asm_bdi"
       ]
@@ -2650,25 +2498,6 @@
       "tables": [
         "tbl1"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "tab1#10",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "Paracentral_Lobule_L                 | −14 | −32 | 66  | 203          | t(18) = 5.7033???",
-                  "start_char": 21392,
-                  "end_char": 21481
-                }
-              ]
-            }
-          ]
-        }
-      },
       "assessments": [
         "asm_bdi"
       ]
@@ -2867,14 +2696,6 @@
       "tables": [
         "tbl1"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "tab1#3",
-        "value_source": "generated",
-        "evidence": {
-          "status": "not_found"
-        }
-      },
       "assessments": [
         "asm_bdi"
       ],
@@ -6271,6 +6092,68 @@
           ]
         }
       }
+    }
+  ],
+  "coordinate_sets": [
+    {
+      "local_id": "tab1#1",
+      "analyses": [
+        "a_tab1_1"
+      ]
+    },
+    {
+      "local_id": "tab1#2",
+      "analyses": [
+        "a_tab1_2"
+      ]
+    },
+    {
+      "local_id": "tab1#4",
+      "analyses": [
+        "a_tab1_4"
+      ]
+    },
+    {
+      "local_id": "tab1#5",
+      "analyses": [
+        "a_tab1_5"
+      ]
+    },
+    {
+      "local_id": "tab1#6",
+      "analyses": [
+        "a_tab1_6"
+      ]
+    },
+    {
+      "local_id": "tab1#7",
+      "analyses": [
+        "a_tab1_7"
+      ]
+    },
+    {
+      "local_id": "tab1#8",
+      "analyses": [
+        "a_tab1_8"
+      ]
+    },
+    {
+      "local_id": "tab1#9",
+      "analyses": [
+        "a_tab1_9"
+      ]
+    },
+    {
+      "local_id": "tab1#10",
+      "analyses": [
+        "a_tab1_10"
+      ]
+    },
+    {
+      "local_id": "tab1#3",
+      "analyses": [
+        "a_tab1_2-reversed"
+      ]
     }
   ]
 }

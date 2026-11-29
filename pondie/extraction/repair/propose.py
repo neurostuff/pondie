@@ -50,7 +50,6 @@ _SKIP = frozenset(
     {
         "id",
         "mirror_of",
-        "source_table_analysis",
         "defines_regions",
         "model_representation_notes",
         # Derived from the `Analysis.tables` join by `derive_table_effects`, and

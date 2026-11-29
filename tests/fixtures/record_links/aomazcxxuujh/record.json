@@ -1,0 +1,53 @@
+{
+ "analyses": [
+  {
+   "local_id": "a_prose_1",
+   "name": {
+    "extraction_status": "extracted",
+    "value": "figure display",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   }
+  }
+ ],
+ "coordinate_sets": [
+  {
+   "local_id": "analysis#d4a686526b64f624",
+   "analysis": "a_prose_1",
+   "role": {
+    "extraction_status": "extracted",
+    "value": "result",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   }
+  },
+  {
+   "local_id": "analysis#ebd6d285a571e398",
+   "analysis": "a_prose_1",
+   "role": {
+    "extraction_status": "extracted",
+    "value": "result",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   }
+  },
+  {
+   "local_id": "analysis#8c5bde6d4a53ff5d",
+   "analysis": "a_prose_1",
+   "role": {
+    "extraction_status": "extracted",
+    "value": "result",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   }
+  }
+ ]
+}

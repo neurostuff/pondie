@@ -1,0 +1,387 @@
+{
+ "header": {
+  "artifact_kind": "coordinate_parse",
+  "schema_version": "0.11.0",
+  "article_id": "aomazcxxuujh",
+  "identifiers": {
+   "pmid": "35322157",
+   "pmcid": "PMC8943209",
+   "doi": "10.1038/s41598-022-09104-0",
+   "alternative_pmids": null,
+   "alternative_pmcids": null,
+   "alternative_dois": null,
+   "preprint_dois": null,
+   "preprint_pmids": null,
+   "preprint_pmcids": null,
+   "publication_status": "published"
+  },
+  "producer": {
+   "name": "ns-pond-ingestion-workflow",
+   "version": "paper_parse.17",
+   "stage": "sync",
+   "model": null,
+   "prompt_version": null
+  },
+  "inputs": [
+   {
+    "artifact_kind": "parsed_paper",
+    "fingerprint": "14c084eadae7bd76e80b80fe491d57d40e1cceba5d65862343f00db42a7df380",
+    "producer_version": null
+   },
+   {
+    "artifact_kind": "analyses",
+    "fingerprint": "94736e746c3ffdb0ae1e7204ab8b7808",
+    "producer_version": null
+   }
+  ],
+  "created_at": null,
+  "neurostore_base_study_id": "JxBMV3JSg66x"
+ },
+ "parse_id": "eddfb4d9c68e7a4e35f1be44d041920300f05048dd53ce24c62a417a2fb6ca43",
+ "text_sha256": "14c084eadae7bd76e80b80fe491d57d40e1cceba5d65862343f00db42a7df380",
+ "revision_of": null,
+ "analyses": [
+  {
+   "key": "analysis#447cf308ed8ae295",
+   "cells": null,
+   "text_spans": [
+    {
+     "start_char": 15924,
+     "end_char": 15938,
+     "text": null
+    },
+    {
+     "start_char": 15974,
+     "end_char": 15988,
+     "text": null
+    },
+    {
+     "start_char": 16142,
+     "end_char": 16156,
+     "text": null
+    },
+    {
+     "start_char": 16161,
+     "end_char": 16175,
+     "text": null
+    },
+    {
+     "start_char": 16224,
+     "end_char": 16238,
+     "text": null
+    },
+    {
+     "start_char": 16243,
+     "end_char": 16257,
+     "text": null
+    }
+   ],
+   "origin": "text",
+   "table_id": null,
+   "name": "Happe Difference Score",
+   "name_is_printed": null,
+   "description": null,
+   "coordinate_space": "MNI",
+   "space_as_printed": null,
+   "space_basis": null,
+   "role": "result",
+   "anchor_kind": null,
+   "from_prior_study": false,
+   "prior_study_evidence": null,
+   "role_confidence": 0.9998283386230469,
+   "role_source": "role-decision@v1+eb7ad21cbdab",
+   "split": null,
+   "derived_from": null,
+   "statistic": "t",
+   "statistic_df": null,
+   "thresholds": null,
+   "points": [
+    {
+     "coordinates": [
+      -30.0,
+      -46.0,
+      -34.0
+     ],
+     "space": null,
+     "row": null,
+     "column_group": null,
+     "text_span": {
+      "start_char": 15924,
+      "end_char": 15938,
+      "text": null
+     },
+     "values": [
+      {
+       "kind": "t",
+       "kind_as_printed": null,
+       "value": 2.07,
+       "level": null,
+       "correction": null
+      }
+     ],
+     "cluster_size": 34.0,
+     "cluster_measure": "voxels",
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      -25.0,
+      -47.0,
+      -30.0
+     ],
+     "space": null,
+     "row": null,
+     "column_group": null,
+     "text_span": {
+      "start_char": 15974,
+      "end_char": 15988,
+      "text": null
+     },
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      -36.0,
+      -54.0,
+      -34.0
+     ],
+     "space": null,
+     "row": null,
+     "column_group": null,
+     "text_span": {
+      "start_char": 16142,
+      "end_char": 16156,
+      "text": null
+     },
+     "values": [
+      {
+       "kind": "t",
+       "kind_as_printed": null,
+       "value": 1.85,
+       "level": null,
+       "correction": null
+      }
+     ],
+     "cluster_size": 2.0,
+     "cluster_measure": "voxels",
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      -35.0,
+      -54.0,
+      -34.0
+     ],
+     "space": null,
+     "row": null,
+     "column_group": null,
+     "text_span": {
+      "start_char": 16224,
+      "end_char": 16238,
+      "text": null
+     },
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      -44.0,
+      -56.0,
+      -36.0
+     ],
+     "space": null,
+     "row": null,
+     "column_group": null,
+     "text_span": {
+      "start_char": 16161,
+      "end_char": 16175,
+      "text": null
+     },
+     "values": [
+      {
+       "kind": "t",
+       "kind_as_printed": null,
+       "value": 1.85,
+       "level": null,
+       "correction": null
+      }
+     ],
+     "cluster_size": 2.0,
+     "cluster_measure": "voxels",
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      -45.0,
+      -55.0,
+      -36.0
+     ],
+     "space": null,
+     "row": null,
+     "column_group": null,
+     "text_span": {
+      "start_char": 16243,
+      "end_char": 16257,
+      "text": null
+     },
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    }
+   ]
+  },
+  {
+   "key": "analysis#ebd6d285a571e398",
+   "cells": null,
+   "text_spans": [
+    {
+     "start_char": 36849,
+     "end_char": 36863,
+     "text": null
+    }
+   ],
+   "origin": "text",
+   "table_id": null,
+   "name": "deficit in cognitive ToM",
+   "name_is_printed": null,
+   "description": null,
+   "coordinate_space": "MNI",
+   "space_as_printed": null,
+   "space_basis": null,
+   "role": "result",
+   "anchor_kind": null,
+   "from_prior_study": false,
+   "prior_study_evidence": null,
+   "role_confidence": 0.99897301197052,
+   "role_source": "role-decision@v1+eb7ad21cbdab",
+   "split": null,
+   "derived_from": null,
+   "statistic": null,
+   "statistic_df": null,
+   "thresholds": null,
+   "points": [
+    {
+     "coordinates": [
+      -30.0,
+      -46.0,
+      -34.0
+     ],
+     "space": null,
+     "row": null,
+     "column_group": null,
+     "text_span": {
+      "start_char": 36849,
+      "end_char": 36863,
+      "text": null
+     },
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    }
+   ]
+  },
+  {
+   "key": "analysis#8c5bde6d4a53ff5d",
+   "cells": null,
+   "text_spans": [
+    {
+     "start_char": 37049,
+     "end_char": 37063,
+     "text": null
+    },
+    {
+     "start_char": 37072,
+     "end_char": 37086,
+     "text": null
+    }
+   ],
+   "origin": "text",
+   "table_id": null,
+   "name": "deficit in cognitive ToM",
+   "name_is_printed": null,
+   "description": null,
+   "coordinate_space": "MNI",
+   "space_as_printed": null,
+   "space_basis": null,
+   "role": "result",
+   "anchor_kind": null,
+   "from_prior_study": false,
+   "prior_study_evidence": null,
+   "role_confidence": 0.9985095858573914,
+   "role_source": "role-decision@v1+eb7ad21cbdab",
+   "split": null,
+   "derived_from": null,
+   "statistic": null,
+   "statistic_df": null,
+   "thresholds": null,
+   "points": [
+    {
+     "coordinates": [
+      -36.0,
+      -54.0,
+      -34.0
+     ],
+     "space": null,
+     "row": null,
+     "column_group": null,
+     "text_span": {
+      "start_char": 37049,
+      "end_char": 37063,
+      "text": null
+     },
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      -44.0,
+      -56.0,
+      -36.0
+     ],
+     "space": null,
+     "row": null,
+     "column_group": null,
+     "text_span": {
+      "start_char": 37072,
+      "end_char": 37086,
+      "text": null
+     },
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    }
+   ]
+  }
+ ],
+ "tables": [
+  {
+   "table_id": "tab1",
+   "reading": "rejected_by_triage",
+   "reason": "residual"
+  },
+  {
+   "table_id": "tab2",
+   "reading": "rejected_by_triage",
+   "reason": "residual"
+  }
+ ]
+}

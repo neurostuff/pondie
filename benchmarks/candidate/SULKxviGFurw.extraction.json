@@ -540,14 +540,6 @@
       "tables": [
         "tbl1"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "tab1#1",
-        "value_source": "reported",
-        "evidence": {
-          "status": "not_found"
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -823,14 +815,6 @@
       "tables": [
         "tbl1"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "tab1#2",
-        "value_source": "reported",
-        "evidence": {
-          "status": "not_found"
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -1065,14 +1049,6 @@
       "tables": [
         "tbl1"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "tab1#3",
-        "value_source": "reported",
-        "evidence": {
-          "status": "not_found"
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -1307,14 +1283,6 @@
       "tables": [
         "tbl1"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "tab1#4",
-        "value_source": "reported",
-        "evidence": {
-          "status": "not_found"
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -2527,6 +2495,32 @@
           "status": "not_applicable"
         }
       }
+    }
+  ],
+  "coordinate_sets": [
+    {
+      "local_id": "tab1#1",
+      "analyses": [
+        "a_tab1_1"
+      ]
+    },
+    {
+      "local_id": "tab1#2",
+      "analyses": [
+        "a_tab1_2"
+      ]
+    },
+    {
+      "local_id": "tab1#3",
+      "analyses": [
+        "a_tab1_3"
+      ]
+    },
+    {
+      "local_id": "tab1#4",
+      "analyses": [
+        "a_tab1_4"
+      ]
     }
   ]
 }

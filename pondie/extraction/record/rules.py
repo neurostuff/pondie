@@ -1191,7 +1191,7 @@ def check_acquisition_devices(record: Mapping[str, Any], findings: Findings) -> 
 #: `local_id` and `id` are here for completeness rather than reach: `iter_fields` yields only
 #: `ExtractedValue` wrappers, and those two are plain strings that never appear as one. The
 #: slots that do reach here are the reference-shaped ones a projection wraps.
-IDENTIFIERS = frozenset({"local_id", "id", "source_table_analysis", "table_id"})
+IDENTIFIERS = frozenset({"local_id", "id", "table_id"})
 
 
 def check_value_source_honesty(record: Mapping[str, Any], findings: Findings) -> None:
@@ -1224,8 +1224,7 @@ def check_value_source_honesty(record: Mapping[str, Any], findings: Findings) ->
             continue
         # Only what could have come from prose. Unfiltered this fired 1,978 times over 200
         # records, half of it on `caption`, `table_number` and `footer` -- literals copied
-        # from the table manifest -- and on `source_table_analysis`, which is an address
-        # inside the record rather than a claim about the paper.
+        # from the table manifest.
         #
         # A slot whose value is a conclusion rather than a quotation -- `spatial_scope`,
         # `direction`, `prespecification` -- is deliberately kept. A paper does not write

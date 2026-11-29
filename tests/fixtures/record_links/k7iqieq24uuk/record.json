@@ -1,0 +1,192 @@
+{
+ "analyses": [
+  {
+   "local_id": "a_s1_table_003_2",
+   "name": {
+    "extraction_status": "extracted",
+    "value": "Table 2 (Left VWFA, positive)",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   },
+   "tables": [
+    "tbl4",
+    "tbl3_2"
+   ],
+   "source_table_analysis": {
+    "extraction_status": "extracted",
+    "value": "analysis#ea5c5991aa18314c",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   }
+  },
+  {
+   "local_id": "a_s1_table_003_2_2",
+   "name": {
+    "extraction_status": "extracted",
+    "value": "Table 2 (Left VWFA, negative)",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   },
+   "tables": [
+    "tbl4",
+    "tbl3_2"
+   ],
+   "source_table_analysis": {
+    "extraction_status": "extracted",
+    "value": "analysis#ea5c5991aa18314c",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   }
+  },
+  {
+   "local_id": "a_s1_table_003_2_3",
+   "name": {
+    "extraction_status": "extracted",
+    "value": "Table 2 (Right VWFA, positive)",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   },
+   "tables": [
+    "tbl4",
+    "tbl3_2"
+   ],
+   "source_table_analysis": {
+    "extraction_status": "extracted",
+    "value": "analysis#ea5c5991aa18314c",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   }
+  },
+  {
+   "local_id": "a_s1_table_003_2_4",
+   "name": {
+    "extraction_status": "extracted",
+    "value": "Table 2 (Left FFA, positive)",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   },
+   "tables": [
+    "tbl4",
+    "tbl3_2"
+   ],
+   "source_table_analysis": {
+    "extraction_status": "extracted",
+    "value": "analysis#ea5c5991aa18314c",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   }
+  },
+  {
+   "local_id": "a_s1_table_003_2_5",
+   "name": {
+    "extraction_status": "extracted",
+    "value": "Table 2 (Right FFA, positive)",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   },
+   "tables": [
+    "tbl4",
+    "tbl3_2"
+   ],
+   "source_table_analysis": {
+    "extraction_status": "extracted",
+    "value": "analysis#ea5c5991aa18314c",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   }
+  }
+ ],
+ "coordinate_sets": [
+  {
+   "local_id": "analysis#ea5c5991aa18314c",
+   "role": {
+    "extraction_status": "extracted",
+    "value": "result",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   }
+  },
+  {
+   "local_id": "analysis#ab5d9fad7bc4f7f0",
+   "analysis": "a_s1_table_003_2",
+   "role": {
+    "extraction_status": "extracted",
+    "value": "result",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   }
+  },
+  {
+   "local_id": "analysis#6630cdba3937fcec",
+   "analysis": "a_s1_table_003_2_2",
+   "role": {
+    "extraction_status": "extracted",
+    "value": "result",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   }
+  },
+  {
+   "local_id": "analysis#755ad96d5cb82cff",
+   "analysis": "a_s1_table_003_2_3",
+   "role": {
+    "extraction_status": "extracted",
+    "value": "result",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   }
+  },
+  {
+   "local_id": "analysis#b4f16f545ea6b269",
+   "analysis": "a_s1_table_003_2_4",
+   "role": {
+    "extraction_status": "extracted",
+    "value": "result",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   }
+  },
+  {
+   "local_id": "analysis#9c7edad85e4e02c6",
+   "analysis": "a_s1_table_003_2_5",
+   "role": {
+    "extraction_status": "extracted",
+    "value": "result",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   }
+  }
+ ]
+}

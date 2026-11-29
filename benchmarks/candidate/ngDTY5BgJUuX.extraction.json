@@ -474,25 +474,6 @@
       "tables": [
         "tbl2"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "t2#1",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "Visuotactile > visuomotor",
-                  "start_char": 36800,
-                  "end_char": 36825
-                }
-              ]
-            }
-          ]
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -735,25 +716,6 @@
       "tables": [
         "tbl2"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "t2#2",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "Visuomotor > visuotactile",
-                  "start_char": 38833,
-                  "end_char": 38858
-                }
-              ]
-            }
-          ]
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -996,25 +958,6 @@
       "tables": [
         "tbl3"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "t3#1",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "Synchronous > asynchronous",
-                  "start_char": 39926,
-                  "end_char": 39952
-                }
-              ]
-            }
-          ]
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -1257,25 +1200,6 @@
       "tables": [
         "tbl3"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "t3#2",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "Table 3 — Anatomical regions, peak voxel coordinates, and t values of observed activation for the main effect of synchronous and asynchronous conditions",
-                  "start_char": 39520,
-                  "end_char": 39672
-                }
-              ]
-            }
-          ]
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -1611,25 +1535,6 @@
       "tables": [
         "tbl4"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "t4#1",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "Table 4 — Anatomical regions, peak voxel coordinates, and t values of observed activation for the interaction effects",
-                  "start_char": 46078,
-                  "end_char": 46195
-                }
-              ]
-            }
-          ]
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -1954,25 +1859,6 @@
       "tables": [
         "tbl4"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "t4#2",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "Table 4 — Anatomical regions, peak voxel coordinates, and t values of observed activation for the interaction effects",
-                  "start_char": 46078,
-                  "end_char": 46195
-                }
-              ]
-            }
-          ]
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -2195,25 +2081,6 @@
       "tables": [
         "tbl5"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "t5#1",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "The fMRI data analysis of the EBA localizer scan revealed a significant activation of the left middle occipital gyrus and the right MTG when the participants watched body parts pictures compared with the activity elicited by chair images",
-                  "start_char": 48594,
-                  "end_char": 48831
-                }
-              ]
-            }
-          ]
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -2554,25 +2421,6 @@
       "tables": [
         "tbl6"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "t6#1",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "The anatomic locations of the activated areas are reported in  Table 6  and  Figure 11 .",
-                  "start_char": 56713,
-                  "end_char": 56801
-                }
-              ]
-            }
-          ]
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -2913,25 +2761,6 @@
       "tables": [
         "tbl6"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "t6#2",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "The anatomic locations of the activated areas are reported in  Table 6  and  Figure 11 .",
-                  "start_char": 56713,
-                  "end_char": 56801
-                }
-              ]
-            }
-          ]
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -3291,25 +3120,6 @@
       "tables": [
         "tbl6"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "t6#3",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "Cross-classification",
-                  "start_char": 58514,
-                  "end_char": 58534
-                }
-              ]
-            }
-          ]
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -5497,6 +5307,68 @@
           ]
         }
       }
+    }
+  ],
+  "coordinate_sets": [
+    {
+      "local_id": "t2#1",
+      "analyses": [
+        "a_t2_1"
+      ]
+    },
+    {
+      "local_id": "t2#2",
+      "analyses": [
+        "a_t2_2"
+      ]
+    },
+    {
+      "local_id": "t3#1",
+      "analyses": [
+        "a_t3_1"
+      ]
+    },
+    {
+      "local_id": "t3#2",
+      "analyses": [
+        "a_t3_2"
+      ]
+    },
+    {
+      "local_id": "t4#1",
+      "analyses": [
+        "a_t4_1"
+      ]
+    },
+    {
+      "local_id": "t4#2",
+      "analyses": [
+        "a_t4_2"
+      ]
+    },
+    {
+      "local_id": "t5#1",
+      "analyses": [
+        "a_t5_1"
+      ]
+    },
+    {
+      "local_id": "t6#1",
+      "analyses": [
+        "a_t6_1"
+      ]
+    },
+    {
+      "local_id": "t6#2",
+      "analyses": [
+        "a_t6_2"
+      ]
+    },
+    {
+      "local_id": "t6#3",
+      "analyses": [
+        "a_t6_3"
+      ]
     }
   ]
 }

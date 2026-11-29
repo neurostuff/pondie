@@ -14,7 +14,7 @@ from __future__ import annotations
 from study_schema.spaces import MNI, OTHER, RULES, SPACES, TAL, normalize_space
 
 from pondie.normalization._lexicon import Decision, field_report
-from pondie.formats import parse_keys
+from pondie.formats import record_links
 from pondie.normalization._records import value_of
 
 VALUES = SPACES
@@ -65,11 +65,11 @@ def resolve(analysis: dict, record: dict, points_by_key: dict | None = None) -> 
     if len(seen) > 1:
         return Decision(None, "tables disagree")
 
-    key = str(parse_keys.canonical(value_of(analysis.get("source_table_analysis"))) or "")
+    keys = record_links.analysis_keys(analysis, record)
     # Normalized before they are compared, as the tables are. Stage 1 writes "MNI" for one
     # sentence and "MNI152" for the next, and a set of the raw tokens reads two spellings of
     # one space as a conflict.
-    parsed = [normalize(p.get("space")) for p in ((points_by_key or {}).get(key) or [])]
+    parsed = [normalize(p.get("space")) for k in keys for p in (points_by_key or {}).get(k) or []]
     spaces = {d.value for d in parsed if d}
     if len(spaces) == 1:
         # An OTHER no rule named is not reported as though the parse answered: carrying

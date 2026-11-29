@@ -28,6 +28,8 @@ import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from pondie.formats import record_links
+
 EXP = Path("/data/james/pondie-vs-fulltext")
 
 #: Reference slots that carry the analysis graph, per storage class. Reachability from an
@@ -121,7 +123,7 @@ def claimed_table_ids(record: dict) -> set[str]:
     """Table ids the record's analyses already point at."""
     out = set()
     for a in entities(record, "analyses"):
-        for slot in ("tables", "source_table_analysis"):
+        for slot in ("tables",):
             raw = a.get(slot)
             for ref in (raw if isinstance(raw, list) else [raw]):
                 got = text_of(ref) if isinstance(ref, dict) else ref
@@ -1707,7 +1709,7 @@ def main() -> int:
                 "analyses_with_foci": sum(
                     1 for a in entities(record, "analyses")
                     if (a.get("_provenance") or {}).get("n_foci")
-                    or a.get("tables") or a.get("source_table_analysis")),
+                    or a.get("tables") or record_links.analysis_keys(a, record)),
                 "rejected_no_foci": rejected["analysis_without_foci"],
                 "evidence_replaced": sum(v for k, v in evidence_stats.items()
                                          if k.startswith("replaced")),

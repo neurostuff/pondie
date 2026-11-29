@@ -151,11 +151,11 @@ def test_a_joined_analysis_reaches_the_row_without_a_synced_corpus(tmp_path, mon
 
     key = keys[0]
     record = {
+        "coordinate_sets": [{"local_id": key, "analyses": ["a1"]}],
         "analyses": [
             {
                 "local_id": "a1",
                 "name": {"extraction_status": "extracted", "value": "Patients > controls"},
-                "source_table_analysis": {"extraction_status": "extracted", "value": key},
                 "coordinate_space": {"extraction_status": "extracted", "value": "MNI"},
                 "spatial_scope": {"extraction_status": "extracted", "value": "whole_brain"},
             }
@@ -202,14 +202,11 @@ def _one_analysis_record(tmp_path, monkeypatch, group_slots, link_n):
 
     record = {
         "groups": [group],
+        "coordinate_sets": [{"local_id": keys[0], "analyses": ["a1"]}],
         "analyses": [
             {
                 "local_id": "a1",
                 "name": {"extraction_status": "extracted", "value": "Patients > controls"},
-                "source_table_analysis": {
-                    "extraction_status": "extracted",
-                    "value": keys[0],
-                },
                 "coordinate_space": {"extraction_status": "extracted", "value": "MNI"},
                 "spatial_scope": {"extraction_status": "extracted", "value": "whole_brain"},
                 "groups": [link],
@@ -339,11 +336,11 @@ def _arm_record(tmp_path, monkeypatch, arms, levels, cells):
             }
         ],
         "groups": [{"local_id": "g1", "acquired_count": ex(20)}],
+        "coordinate_sets": [{"local_id": keys[0], "analyses": ["a1"]}],
         "analyses": [
             {
                 "local_id": "a1",
                 "name": ex("A"),
-                "source_table_analysis": ex(keys[0]),
                 "coordinate_space": ex("MNI"),
                 "spatial_scope": ex("whole_brain"),
                 "groups": [{"group": "g1", "n": ex(20)}],
@@ -458,11 +455,11 @@ def _exposure_record(
             }
         ],
         "groups": [group],
+        "coordinate_sets": [{"local_id": keys[0], "analyses": ["a1"]}],
         "analyses": [
             {
                 "local_id": "a1",
                 "name": ex("A"),
-                "source_table_analysis": ex(keys[0]),
                 "coordinate_space": ex("MNI"),
                 "spatial_scope": ex("whole_brain"),
                 "groups": [{"group": "g1", "n": ex(20)}],

@@ -442,14 +442,6 @@
       "tables": [
         "tbl1"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "t1#1",
-        "value_source": "reported",
-        "evidence": {
-          "status": "not_found"
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "Talairach",
@@ -715,14 +707,6 @@
       "tables": [
         "tbl1"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "t1#1",
-        "value_source": "reported",
-        "evidence": {
-          "status": "not_found"
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "Talairach",
@@ -988,14 +972,6 @@
       "tables": [
         "tbl1"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "t1#3",
-        "value_source": "reported",
-        "evidence": {
-          "status": "not_found"
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "Talairach",
@@ -1261,25 +1237,6 @@
       "tables": [
         "tbl1"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "t1#4",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "Table 1 — Coordinates of the peak response in each significant age correlation cluster.",
-                  "start_char": 28713,
-                  "end_char": 28800
-                }
-              ]
-            }
-          ]
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "Talairach",
@@ -1567,25 +1524,6 @@
       "tables": [
         "tbl1"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "t1#4",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "Table 1 — Coordinates of the peak response in each significant age correlation cluster.",
-                  "start_char": 28713,
-                  "end_char": 28800
-                }
-              ]
-            }
-          ]
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "Talairach",
@@ -3248,6 +3186,28 @@
           ]
         }
       }
+    }
+  ],
+  "coordinate_sets": [
+    {
+      "local_id": "t1#1",
+      "analyses": [
+        "a_t1_1",
+        "a_t1_1_2"
+      ]
+    },
+    {
+      "local_id": "t1#3",
+      "analyses": [
+        "a_t1_3"
+      ]
+    },
+    {
+      "local_id": "t1#4",
+      "analyses": [
+        "a_t1_4",
+        "a_t1_4_2"
+      ]
     }
   ]
 }

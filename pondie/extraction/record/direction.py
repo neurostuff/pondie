@@ -220,7 +220,7 @@ def reverse(direction: str) -> str:
 _UNSIGNED_STATISTICS = frozenset({"p", "p-value", "pvalue", "cluster_size", "voxels", "k"})
 
 
-def mirror_analysis(described: dict, withheld: dict, parse_key: str = "") -> dict:
+def mirror_analysis(described: dict, withheld: dict) -> dict:
     """Rebuild the half of a sign-split contrast the paper never describes.
 
     `sign_split.split_opposite_signs` partitions a mixed-sign table and hands the
@@ -230,7 +230,8 @@ def mirror_analysis(described: dict, withheld: dict, parse_key: str = "") -> dic
     a contrast with no prose behind it produces invention rather than extraction.
 
     The reversed analysis is arithmetic, not extraction: the described half's cells
-    with their directions flipped, addressing the withheld half's own row group.
+    with their directions flipped. The caller lists it under the withheld half's own
+    coordinate set.
     """
 
     mirrored = json.loads(json.dumps(described))
@@ -254,23 +255,11 @@ def mirror_analysis(described: dict, withheld: dict, parse_key: str = "") -> dic
             str(reversed_name), source="generated", evidence="not_found"
         )
 
-    # The reversed half's coordinates are reached the way every other analysis reaches
-    # its own -- by the parse key -- and not by carrying flipped rows inline. The schema
-    # stores no coordinates, so an inline `points` list is an attribute no class declares:
-    # the validator reported it on 21 of 299 records, all of them this function's output.
-    # The key must be the WITHHELD entry's, because that is the row group holding the
-    # rows this half is about.
+    # The schema stores no coordinates, so an inline `points` list is an attribute no class
+    # declares: the validator reported it on 21 of 299 records, all of them this function's
+    # output.
     mirrored.pop("points", None)
     mirrored.pop("coordinates", None)
-    if parse_key:
-        # A wrapper and not a bare string: the slot is `model_extracted`, so it projects
-        # into the extraction schema as an ExtractedString, `generated` because the key is
-        # the parse's and no sentence of the paper warrants a reversal it never describes.
-        mirrored["source_table_analysis"] = values.wrap(
-            parse_key, source="generated", evidence="not_found"
-        )
-    else:
-        mirrored.pop("source_table_analysis", None)
 
     effect = mirrored.get("effect") or {}
     for cell in effect.get("cells") or []:
@@ -282,9 +271,9 @@ def mirror_analysis(described: dict, withheld: dict, parse_key: str = "") -> dic
                 # Only a flipped direction is generated. A `held` level is held from
                 # either side of the contrast and keeps the warrant it was read from.
                 node["value_source"] = "generated"
-                # It loses the span for the same reason as the mirrored `name` and
-                # `source_table_analysis` never had one: no sentence of the paper warrants a
-                # reversal the paper never describes. Keeping the described half's quote
+                # It loses the span for the same reason as the mirrored `name`: no sentence
+                # of the paper warrants a reversal the paper never describes. Keeping the
+                # described half's quote
                 # here shipped a *verified* span -- `_walk` resolves it to real offsets
                 # afterwards -- supporting the opposite claim to the one the cell now makes,
                 # on the values a reviewer actually reads. That is a false citation.

@@ -94,10 +94,14 @@ def reachable(record: Mapping[str, Any]) -> set[str]:
             adjacent[local_id].add(other)
             adjacent[other].add(local_id)
 
+    # The analyses themselves as well as what they name: a coordinate set names the analyses
+    # it reports, and nothing on an analysis names the set.
     seed: set[str] = set()
     for analysis in record.get(SEEDS) or []:
         if isinstance(analysis, Mapping):
             _ids_in(analysis, seed)
+            if isinstance(analysis.get("local_id"), str):
+                seed.add(analysis["local_id"])
 
     reached: set[str] = set()
     frontier = seed & set(nodes)

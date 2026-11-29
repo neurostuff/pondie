@@ -61,18 +61,18 @@ def test_a_cited_sentence_is_placed_where_it_was_cited_not_where_its_text_first_
     "(Table 4)" inside an earlier sentence; 22fv2dADxHqR's "ALFF" heading landed in the
     abstract. The number says which occurrence, and that has to survive becoming a quote."""
     key = _v("t4#1", evidence=[3])
-    cited.expand({"analyses": [{"local_id": "a", "source_table_analysis": key}]}, REPEATED)
+    cited.expand({"analyses": [{"local_id": "a", "name": key}]}, REPEATED)
     assert _placed(key) == [(LABEL, "Table 4")]
 
 
 def test_a_fill_answer_is_placed_where_its_sentence_was_cited():
     from pondie.extraction.prompt import fill
 
-    payload = {"analyses": [{"local_id": "a", "source_table_analysis": None}]}
-    answers = {"analyses[a].source_table_analysis": {"value": "t4#1", "evidence": [3]}}
+    payload = {"analyses": [{"local_id": "a", "name": None}]}
+    answers = {"analyses[a].name": {"value": "t4#1", "evidence": [3]}}
     cited.quote_answers(answers, REPEATED)
-    fill.apply_fill(payload, answers, ["analyses[a].source_table_analysis"])
-    assert _placed(payload["analyses"][0]["source_table_analysis"]) == [(LABEL, "Table 4")]
+    fill.apply_fill(payload, answers, ["analyses[a].name"])
+    assert _placed(payload["analyses"][0]["name"]) == [(LABEL, "Table 4")]
 
 
 def test_results_sentences_about_the_brain_that_no_analysis_cites_are_candidates():

@@ -763,14 +763,6 @@
       "tables": [
         "tbl3"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "brainsci-11-01240-t003#1",
-        "value_source": "reported",
-        "evidence": {
-          "status": "not_found"
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "Talairach",
@@ -1062,14 +1054,6 @@
       "tables": [
         "tbl4"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "brainsci-11-01240-t004#1",
-        "value_source": "reported",
-        "evidence": {
-          "status": "not_found"
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "Talairach",
@@ -1361,14 +1345,6 @@
       "tables": [
         "tbl5"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "brainsci-11-01240-t005#1",
-        "value_source": "reported",
-        "evidence": {
-          "status": "not_found"
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "Talairach",
@@ -1682,25 +1658,6 @@
       "tables": [
         "tbl6"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "brainsci-11-01240-t006#1",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "Table 6 — Clusters of brain activation where the significantly greater correlation between the number of A alleles of the AKT1 rs1130233 polymorphism under THC condition than under placebo condition while viewing fearful faces may be mediated by correlation with methylation percentage at CpG island 11–12 around rs1130233 polymorphism in the AKT1 gene.",
-                  "start_char": 51860,
-                  "end_char": 52213
-                }
-              ]
-            }
-          ]
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "Talairach",
@@ -4288,6 +4245,32 @@
           "status": "not_applicable"
         }
       }
+    }
+  ],
+  "coordinate_sets": [
+    {
+      "local_id": "brainsci-11-01240-t003#1",
+      "analyses": [
+        "a_brainsci_11_01240_t003_1"
+      ]
+    },
+    {
+      "local_id": "brainsci-11-01240-t004#1",
+      "analyses": [
+        "a_brainsci_11_01240_t004_1"
+      ]
+    },
+    {
+      "local_id": "brainsci-11-01240-t005#1",
+      "analyses": [
+        "a_brainsci_11_01240_t005_1"
+      ]
+    },
+    {
+      "local_id": "brainsci-11-01240-t006#1",
+      "analyses": [
+        "a_brainsci_11_01240_t006_1"
+      ]
     }
   ]
 }

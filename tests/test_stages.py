@@ -17,6 +17,7 @@ from pondie.extraction.models import (
 )
 from pondie.extraction.prompt import render
 from pondie.extraction.stages import table_ids
+from pondie.formats import record_links
 
 from conftest import write_parse
 
@@ -205,8 +206,8 @@ def test_the_prompt_never_offers_an_id_the_record_does_not_declare(tmp_path):
     headings = [ln for ln in unmapped.splitlines() if ln.startswith("Table ")]
     assert headings and not any("[table local_id:" in ln for ln in headings)
     assert "OMIT `tables`" in unmapped
-    # `source_table_analysis` still carries the parse key, which is built from the table id
-    # and is a different slot: it joins to the coordinate rows, not to a Table entity.
+    # The coordinate set still carries the parse key, which is built from the table id and
+    # is a different slot: it joins to the coordinate rows, not to a Table entity.
     assert "[parse key: t2#1]" in unmapped
 
 
@@ -575,9 +576,9 @@ def test_the_withheld_half_is_mirrored_back_into_the_record(tmp_path):
     # the opposite collides with the real one and makes a correct extraction score as a
     # sign flip.
     assert reversed_half["name"]["value"] == "FESZ > NC (reversed)"
-    # It addresses its own row group instead of carrying flipped points inline.
+    # It is listed under its own row group's set instead of carrying flipped points inline.
     assert "points" not in reversed_half
-    assert reversed_half["source_table_analysis"]["value"]
+    assert record_links.analysis_keys(reversed_half, record)
 
     # The build says it happened, rather than leaving it to be discovered in the record.
     notes = " ".join(report.papers[0].outcomes[0].notes)
@@ -767,10 +768,10 @@ def test_the_evidence_pass_sends_the_paper_on_the_cacheable_half(tmp_path):
 def test_the_demands_pass_is_told_the_parse_key_and_the_zero_foci_rule(tmp_path):
     """The parse is rendered as instructions, not handed over as JSON.
 
-    `source_table_analysis` is the only exact join from an analysis back to its coordinates,
-    and the model can only return a key it was shown. The zero-foci rule -- an entry with no
-    coordinates is a tested effect that found nothing -- is worth +16 points paired with
-    this ordering. Dumping `analyses.json` into the prompt sends neither.
+    The coordinate set, keyed by its parse key, is the only exact join from an analysis back
+    to its coordinates, and the model can only return a key it was shown. The zero-foci
+    rule -- an entry with no coordinates is a tested effect that found nothing -- is worth
+    +16 points paired with this ordering. Dumping `analyses.json` into the prompt sends neither.
     """
     seen = []
 

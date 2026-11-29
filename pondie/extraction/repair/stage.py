@@ -48,7 +48,7 @@ from pondie.extraction.repair.guard import UNRESTRICTED, Edit, Refusal, refusals
 from pondie.extraction.repair.propose import candidates, existing, sweep_order
 from pondie.extraction.record.fix.link import merge_restated_terms
 from pondie.extraction.record.fix.reachable import drop_unreachable
-from pondie.formats import parse_keys, values
+from pondie.formats import parse_keys, record_links, values
 from pondie.schema import reader
 from pondie.schema.reader import Schema
 from pondie.vocabularies.abbreviations import Abbreviations
@@ -387,7 +387,7 @@ def _reverse_name(analysis: MutableMapping[str, Any], _span: Any = None) -> list
 
 def _located(record: Mapping[str, Any], analysis: Mapping[str, Any]) -> str:
     """" It is row group 3 of Table 3." when the analysis is linked to one; else ""."""
-    key = values.read(analysis.get("source_table_analysis"))
+    key = next(iter(record_links.analysis_keys(analysis, record)), None)
     tables = {t.get("local_id"): t for t in record.get("tables") or [] if isinstance(t, Mapping)}
     linked = [tables[t] for t in analysis.get("tables") or [] if t in tables]
     if not isinstance(key, str) or "#" not in key or len(linked) != 1:

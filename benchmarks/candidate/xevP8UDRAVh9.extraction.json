@@ -598,25 +598,6 @@
       "tables": [
         "tbl1"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "t1#1",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "Table 1 — Correlation between gray matter with placebo-associated perfusion.",
-                  "start_char": 13507,
-                  "end_char": 13583
-                }
-              ]
-            }
-          ]
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -829,25 +810,6 @@
       "tables": [
         "tbl1"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "t1#2",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "Table 1 — Correlation between gray matter with placebo-associated perfusion.",
-                  "start_char": 13507,
-                  "end_char": 13583
-                }
-              ]
-            }
-          ]
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -1049,25 +1011,6 @@
       "tables": [
         "tbl2"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "t2#1",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "Table 2 — Correlation between gray matter with heroin-associated perfusion.",
-                  "start_char": 18286,
-                  "end_char": 18361
-                }
-              ]
-            }
-          ]
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -1269,25 +1212,6 @@
       "tables": [
         "tbl2"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "t2#2",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "Table 2 — Correlation between gray matter with heroin-associated perfusion.",
-                  "start_char": 18286,
-                  "end_char": 18361
-                }
-              ]
-            }
-          ]
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -2662,6 +2586,32 @@
           ]
         }
       }
+    }
+  ],
+  "coordinate_sets": [
+    {
+      "local_id": "t1#1",
+      "analyses": [
+        "a_t1_1"
+      ]
+    },
+    {
+      "local_id": "t1#2",
+      "analyses": [
+        "a_t1_2"
+      ]
+    },
+    {
+      "local_id": "t2#1",
+      "analyses": [
+        "a_t2_1"
+      ]
+    },
+    {
+      "local_id": "t2#2",
+      "analyses": [
+        "a_t2_2"
+      ]
     }
   ]
 }

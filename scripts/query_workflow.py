@@ -9,7 +9,7 @@ Neither says what a meta-analyst gets by running both, which is the only output 
 matters: a set of coordinates. This runs them in series -- the published inclusion criteria
 over the record, then the published contrast over the analyses of the papers that passed --
 joins each selected analysis to its parsed row group through
-`Analysis.source_table_analysis`, and scores the pooled coordinates against the map the
+the coordinate sets that list each analysis, and scores the pooled coordinates against the map the
 meta-analysis published.
 
 BOTH GATES RUN STRICT AND PERMISSIVE, so there are four pipelines per map. *Strict* drops

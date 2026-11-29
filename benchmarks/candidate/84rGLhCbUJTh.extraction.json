@@ -506,14 +506,6 @@
       "tables": [
         "tbl2"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "pone-0035889-t002#1",
-        "value_source": "reported",
-        "evidence": {
-          "status": "not_found"
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -673,14 +665,6 @@
       "tables": [
         "tbl2"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "pone-0035889-t002#2",
-        "value_source": "reported",
-        "evidence": {
-          "status": "not_found"
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -840,14 +824,6 @@
       "tables": [
         "tbl2"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "pone-0035889-t002#3",
-        "value_source": "reported",
-        "evidence": {
-          "status": "not_found"
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -1095,25 +1071,6 @@
       "tables": [
         "tbl2"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "pone-0035889-t002#4",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "Table 2 — Areas of abnormal DTI-derived parameters in 27 patients with obsessive-compulsive disorder and 23 healthy controls before medication.",
-                  "start_char": 21620,
-                  "end_char": 21763
-                }
-              ]
-            }
-          ]
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -3366,6 +3323,32 @@
           ]
         }
       }
+    }
+  ],
+  "coordinate_sets": [
+    {
+      "local_id": "pone-0035889-t002#1",
+      "analyses": [
+        "a_pone_0035889_t002_1"
+      ]
+    },
+    {
+      "local_id": "pone-0035889-t002#2",
+      "analyses": [
+        "a_pone_0035889_t002_2"
+      ]
+    },
+    {
+      "local_id": "pone-0035889-t002#3",
+      "analyses": [
+        "a_pone_0035889_t002_3"
+      ]
+    },
+    {
+      "local_id": "pone-0035889-t002#4",
+      "analyses": [
+        "a_pone_0035889_t002_4"
+      ]
     }
   ]
 }
