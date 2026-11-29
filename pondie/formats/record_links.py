@@ -133,12 +133,13 @@ def revise(
             notes.append(f"coordinate_sets[{old!r}]: dropped: no key of the parse or its revision")
             continue
         for key in targets:
-            if key in kept:
+            if key not in kept:
+                kept[key] = {**coordinate_set, "local_id": key}
+                if "analyses" in coordinate_set:
+                    kept[key]["analyses"] = list(coordinate_set["analyses"])
+            elif coordinate_set.get("analyses"):
                 listed = kept[key].setdefault("analyses", [])
-                listed += [a for a in coordinate_set.get("analyses") or [] if a not in listed]
-            else:
-                kept[key] = {**coordinate_set, "local_id": key,
-                             "analyses": list(coordinate_set.get("analyses") or [])}
+                listed += [a for a in coordinate_set["analyses"] if a not in listed]
     if "coordinate_sets" in record:
         record["coordinate_sets"] = list(kept.values())
     return notes
