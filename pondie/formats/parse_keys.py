@@ -1,9 +1,10 @@
 """The address space of a coordinate-table parse: `<table_id>#<ordinal>`.
 
-A format rather than a helper. `Analysis.source_table_analysis` holds one of these and it is
-the only exact route from an analysis to the coordinate rows it was read off, so three
-separate places have to agree on how they are numbered: the prompt prints them to the model,
-the builder resolves what comes back, and the query engine joins on them to find the foci.
+A format rather than a helper. `CoordinateSet.local_id` and `Analysis.source_table_analysis`
+hold one of these, the only exact routes from an analysis to the coordinate rows it was read
+off (`analysis_keys` reads them), so three separate places have to agree on how they are
+numbered: the prompt prints them to the model, the builder resolves what comes back, and the
+query engine joins on them to find the foci.
 
 It lived in `extraction.corpus.tables`, which made `pondie.query` import the extraction
 package to read a record -- the one edge that closed a cycle between two of the three
@@ -13,8 +14,11 @@ pipelines the package advertises.
 from __future__ import annotations
 
 import re
+from collections.abc import Collection, Mapping
 from pathlib import Path
 from typing import Any
+
+from pondie.formats import values
 
 
 #: The `table_id` the upstream parse gives an entry read from the text rather than a table.
@@ -109,6 +113,35 @@ def split(key: str) -> tuple[str, str]:
     """(table_id, ordinal) of a key: the ordinal follows the last `#`."""
     table_id, _, ordinal = key.rpartition("#")
     return table_id, ordinal
+
+
+def analysis_keys(
+    analysis: Mapping[str, Any], record: Mapping[str, Any], known: Collection[str]
+) -> list[str]:
+    """The parse keys of `analysis`, one of `record`'s analyses, counting only keys in `known`.
+
+    They are the `local_id`s of the coordinate sets whose `analysis` names it. Only when no
+    set names it with a key the parse has is its `source_table_analysis` read, and only if
+    the parse has that key too. `known` is the paper's parse keys: a key the parse no longer
+    has links nothing, whichever field holds it.
+
+    The sets come first because where both fields name a key the parse has and disagree,
+    the set is more often right, and only sets give an analysis several keys. The answer is
+    per analysis because several analyses can share one `source_table_analysis` while a set
+    names only one analysis.
+    """
+    owner = analysis.get("local_id")
+    keys: list[str] = []
+    if isinstance(owner, str):
+        for coordinate_set in record.get("coordinate_sets") or []:
+            if isinstance(coordinate_set, Mapping) and coordinate_set.get("analysis") == owner:
+                key = canonical(coordinate_set.get("local_id"))
+                if isinstance(key, str) and key in known and key not in keys:
+                    keys.append(key)
+    if keys:
+        return keys
+    key = canonical(values.read(analysis.get("source_table_analysis")))
+    return [key] if isinstance(key, str) and key in known else []
 
 
 def load(parse: Path | None) -> list[dict[str, Any]]:

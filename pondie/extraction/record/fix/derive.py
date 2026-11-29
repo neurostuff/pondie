@@ -410,11 +410,11 @@ def mirror_withheld(body: dict[str, Any], parse: Path | None) -> list[str]:
         for key, a in keyed
         if not a.get("withhold")
     }
+    known = {key for key, _ in keyed}
     by_key: dict[str, list[Mapping[str, Any]]] = {}
     for analysis in analyses:
         if isinstance(analysis, Mapping):
-            key = values.read(analysis.get("source_table_analysis"))
-            if isinstance(key, str) and key:
+            for key in parse_keys.analysis_keys(analysis, body, known):
                 by_key.setdefault(key, []).append(analysis)
 
     # The fallback, for the analyses that carry no key at all -- `derive_analysis_ids`
@@ -788,6 +788,97 @@ def rekey_coordinate_sets(
             taken.add(rekeyed)
             fixed.append(f"coordinate_sets[{key!r}] -> {rekeyed!r}, its table's parse key")
     return fixed
+
+
+def reconcile_coordinate_set_links(body: dict[str, Any], parse: Path | None) -> list[str]:
+    """Make `CoordinateSet.analysis` and `Analysis.source_table_analysis` agree where one
+    settles the other, and report each disagreement left.
+
+    Both fields link an analysis to parse keys, and `parse_keys.analysis_keys` reads them with
+    the sets first. Here, in this order:
+
+    - a set on a key the parse no longer has, the only set of its analysis, takes the key of
+      the analysis's `source_table_analysis` when the parse has it and no other set holds it.
+      `source_links` re-resolves an analysis to a revised parse's key and the set is left
+      on the old one;
+    - a result set naming no analysis is given the one analysis whose
+      `source_table_analysis` is its key, when that analysis has no set;
+    - an analysis with no `source_table_analysis` takes the key of its one result set.
+
+    The fills are `generated`: no sentence of the paper states a parse key. A set on a key
+    the parse lacks that nothing settles, and an analysis whose two fields name different
+    keys the parse has, are reported and left as they are.
+    """
+    if not (parse and parse.is_file()):
+        return []
+    known = set(parse_keys.parse_keys(parse_keys.load(parse)))
+    if not known:
+        return []
+    analyses = [a for a in body.get("analyses") or [] if isinstance(a, dict)]
+    sets = [c for c in body.get("coordinate_sets") or [] if isinstance(c, dict)]
+
+    def linked(analysis: Mapping[str, Any]) -> str | None:
+        key = parse_keys.canonical(values.read(analysis.get("source_table_analysis")))
+        return key if isinstance(key, str) else None
+
+    def sets_of(local_id: Any) -> list[dict[str, Any]]:
+        return [c for c in sets if isinstance(local_id, str) and c.get("analysis") == local_id]
+
+    def is_result(coordinate_set: Mapping[str, Any]) -> bool:
+        return values.read(coordinate_set.get("role")) == "result"
+
+    notes: list[str] = []
+    held = {c.get("local_id") for c in sets}
+    for analysis in analyses:
+        own = sets_of(analysis.get("local_id"))
+        stale = [c for c in own if c.get("local_id") not in known]
+        key = linked(analysis)
+        if len(own) == 1 and stale and key in known and key not in held:
+            old = stale[0]["local_id"]
+            stale[0]["local_id"] = key
+            held.add(key)
+            notes.append(
+                f"coordinate_sets[{old!r}] -> {key!r}: not a key of the parse; its analysis "
+                f"{analysis.get('local_id')!r} names {key!r}"
+            )
+
+    claimed: dict[str | None, list[dict[str, Any]]] = {}
+    for analysis in analyses:
+        claimed.setdefault(linked(analysis), []).append(analysis)
+    for coordinate_set in sets:
+        key = coordinate_set.get("local_id")
+        if coordinate_set.get("analysis") or not is_result(coordinate_set) or key not in known:
+            continue
+        claimants = claimed.get(key, [])
+        if len(claimants) > 1:
+            names = [a.get("local_id") for a in claimants]
+            notes.append(f"coordinate_sets[{key!r}].analysis: left: {names} all name {key!r}")
+        elif claimants and not sets_of(claimants[0].get("local_id")):
+            coordinate_set["analysis"] = claimants[0].get("local_id")
+            notes.append(
+                f"coordinate_sets[{key!r}].analysis: filled {coordinate_set['analysis']!r}, "
+                f"whose source_table_analysis names it"
+            )
+
+    for index, analysis in enumerate(body.get("analyses") or []):
+        if not isinstance(analysis, dict):
+            continue
+        path = f"analyses[{index}].source_table_analysis"
+        mine = [c for c in sets_of(analysis.get("local_id")) if c.get("local_id") in known]
+        own = [c["local_id"] for c in mine]
+        results = [c["local_id"] for c in mine if is_result(c)]
+        key = linked(analysis)
+        if key not in known and len(results) == 1:
+            analysis["source_table_analysis"] = values.wrap(
+                results[0], source="generated", evidence="not_found"
+            )
+            notes.append(f"{path}: filled {results[0]!r} from its one result set")
+        elif key in known and own and key not in own:
+            notes.append(f"{path}: {key!r} disagrees with its coordinate sets {own}, which win")
+
+    for key in [c.get("local_id") for c in sets if c.get("local_id") not in known]:
+        notes.append(f"coordinate_sets[{key!r}]: not a key of the parse")
+    return notes
 
 
 @lru_cache(maxsize=1)

@@ -1,0 +1,264 @@
+{
+ "header": {
+  "artifact_kind": "coordinate_parse",
+  "schema_version": "0.11.0",
+  "article_id": "2cmadjabwdpu",
+  "identifiers": {
+   "pmid": "35733239",
+   "pmcid": "PMC9304834",
+   "doi": "10.1002/brb3.2646",
+   "alternative_pmids": null,
+   "alternative_pmcids": null,
+   "alternative_dois": null,
+   "preprint_dois": null,
+   "preprint_pmids": null,
+   "preprint_pmcids": null,
+   "publication_status": "published"
+  },
+  "producer": {
+   "name": "ns-pond-ingestion-workflow",
+   "version": "paper_parse.17",
+   "stage": "sync",
+   "model": null,
+   "prompt_version": null
+  },
+  "inputs": [
+   {
+    "artifact_kind": "parsed_paper",
+    "fingerprint": "756fab23770c16f881bd3e71a27710d5c7590145196521a9740466b329ea71fc",
+    "producer_version": null
+   },
+   {
+    "artifact_kind": "analyses",
+    "fingerprint": "9e3788d92b265a7bd40a09a2c036940a",
+    "producer_version": null
+   }
+  ],
+  "created_at": null,
+  "neurostore_base_study_id": "NRFxQFM752Ch"
+ },
+ "parse_id": "28a26687f331caa102518c7c33fa21db1189380d3c3ff4e336b1648c6f80e431",
+ "text_sha256": "756fab23770c16f881bd3e71a27710d5c7590145196521a9740466b329ea71fc",
+ "revision_of": null,
+ "analyses": [
+  {
+   "key": "analysis#86853235ba07ceec",
+   "cells": [
+    {
+     "row": 0,
+     "column_group": 0
+    },
+    {
+     "row": 1,
+     "column_group": 0
+    },
+    {
+     "row": 2,
+     "column_group": 0
+    },
+    {
+     "row": 3,
+     "column_group": 0
+    },
+    {
+     "row": 4,
+     "column_group": 0
+    },
+    {
+     "row": 5,
+     "column_group": 0
+    },
+    {
+     "row": 6,
+     "column_group": 0
+    },
+    {
+     "row": 7,
+     "column_group": 0
+    },
+    {
+     "row": 8,
+     "column_group": 0
+    }
+   ],
+   "text_spans": null,
+   "origin": "table",
+   "table_id": "brb32646-tbl-0003",
+   "name": "Function of each cortical region of interest included in our model and their relative locations according to the Human Connectome Project (HCP) parcellation scheme",
+   "name_is_printed": null,
+   "description": null,
+   "coordinate_space": "MNI",
+   "space_as_printed": null,
+   "space_basis": null,
+   "role": "anchor",
+   "anchor_kind": "node",
+   "from_prior_study": false,
+   "prior_study_evidence": null,
+   "role_confidence": 0.7953786253929138,
+   "role_source": "role-decision@v1+eb7ad21cbdab",
+   "split": null,
+   "derived_from": null,
+   "statistic": null,
+   "statistic_df": null,
+   "thresholds": null,
+   "points": [
+    {
+     "coordinates": [
+      -33.0,
+      22.0,
+      -1.0
+     ],
+     "space": null,
+     "row": 0,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      -39.0,
+      7.0,
+      -3.0
+     ],
+     "space": null,
+     "row": 1,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      -40.0,
+      13.0,
+      5.0
+     ],
+     "space": null,
+     "row": 2,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      -39.0,
+      22.0,
+      6.0
+     ],
+     "space": null,
+     "row": 3,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      -6.0,
+      10.0,
+      36.0
+     ],
+     "space": null,
+     "row": 4,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      -6.0,
+      27.0,
+      34.0
+     ],
+     "space": null,
+     "row": 5,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      -7.0,
+      16.0,
+      39.0
+     ],
+     "space": null,
+     "row": 6,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      -6.0,
+      9.0,
+      51.0
+     ],
+     "space": null,
+     "row": 7,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      -33.0,
+      34.0,
+      34.0
+     ],
+     "space": null,
+     "row": 8,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    }
+   ]
+  }
+ ],
+ "tables": [
+  {
+   "table_id": "brb32646-tbl-0002",
+   "reading": "rejected_by_triage",
+   "reason": "residual"
+  },
+  {
+   "table_id": "brb32646-tbl-0003",
+   "reading": "coordinates",
+   "reason": null
+  }
+ ]
+}

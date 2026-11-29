@@ -11,8 +11,8 @@ What it knows:
 
 * the gold -- `nimads/<project>/merged/`, whose annotation carries one boolean per key per
   analysis and whose studyset carries that analysis's coordinates;
-* the join from a record's analysis to its coordinates, `Analysis.source_table_analysis`
-  into `<pmid>/parse/coordinate_parse.json`;
+* the join from a record's analysis to its coordinates, `parse_keys.analysis_keys`, into
+  `<pmid>/parse/coordinate_parse.json`;
 * the comparison, which happens in MNI at a tolerance, because each side converts its own
   Talairach coordinates and the two transforms disagree by about a millimetre.
 """
@@ -171,13 +171,13 @@ def foci_of(analysis: Mapping[str, Any], body: Mapping[str, Any],
     uses, so a map built here and a map built by `pondie query` place their foci
     identically.
     """
-    entry = entries.get(str(parse_keys.canonical(read(analysis.get("source_table_analysis"))) or ""))
-    if entry is None:
+    linked = [entries[key] for key in parse_keys.analysis_keys(analysis, body, entries)]
+    if not linked:
         return None
     by_key = {key: e.get("points") for key, e in entries.items()}
     resolved = coordinate_space.resolve(dict(analysis), dict(body), by_key)
     return [tuple(round(float(c), PLACES) for c in point)
-            for point in _points(entry, resolved.value)]
+            for entry in linked for point in _points(entry, resolved.value)]
 
 
 def raw_foci_of(analysis: Mapping[str, Any], body: Mapping[str, Any],
@@ -189,12 +189,12 @@ def raw_foci_of(analysis: Mapping[str, Any], body: Mapping[str, Any],
     points sit in cue reactivity's studyset as Talairach -- and an arm that converted
     first would differ from the others by a transform as well as by its selector.
     """
-    entry = entries.get(str(parse_keys.canonical(read(analysis.get("source_table_analysis"))) or ""))
-    if entry is None:
+    linked = [entries[key] for key in parse_keys.analysis_keys(analysis, body, entries)]
+    if not linked:
         return None
     by_key = {key: e.get("points") for key, e in entries.items()}
     resolved = coordinate_space.resolve(dict(analysis), dict(body), by_key)
-    points = [p.get("coordinates") for p in entry.get("points") or []
+    points = [p.get("coordinates") for entry in linked for p in entry.get("points") or []
               if len(p.get("coordinates") or []) == 3]
     return points, resolved.value
 

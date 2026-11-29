@@ -644,12 +644,12 @@ def select(
                 lost[f"space={resolved.value} ({resolved.reason})"] += 1
                 continue
 
-            entry = keyed.get(parse_keys.canonical(value_of(analysis.get("source_table_analysis"))))
-            if entry is None:
+            entries = [keyed[key] for key in parse_keys.analysis_keys(analysis, body, keyed)]
+            if not entries:
                 # Two different problems, and only one is the extraction's fault.
                 lost["no parse synced" if not keyed else "no joinable row group"] += 1
                 continue
-            pts = _points(entry, resolved.value)
+            pts = [point for entry in entries for point in _points(entry, resolved.value)]
             if not pts:
                 lost["no placeable coordinates"] += 1
                 continue

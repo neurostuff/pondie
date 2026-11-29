@@ -377,6 +377,15 @@ def build_sequence() -> tuple[Repair, ...]:
             stage="demands",
         ),
         Repair(
+            "coordinate_set_links",
+            "make coordinate sets and source_table_analysis name the same parse keys",
+            lambda body, ctx: derive.reconcile_coordinate_set_links(body, ctx.parse),
+            # After `coordinate_set_keys`: a set it rekeys to the parse's key is no longer
+            # stale. `source_links` runs before both, so a key is one the parse has.
+            after="coordinate_set_keys",
+            stage="demands",
+        ),
+        Repair(
             "derived_ids",
             "rename each analysis to an id the parse determines",
             lambda body, ctx: derive.derive_analysis_ids(body, ctx.schema),

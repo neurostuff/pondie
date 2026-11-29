@@ -65,11 +65,12 @@ def resolve(analysis: dict, record: dict, points_by_key: dict | None = None) -> 
     if len(seen) > 1:
         return Decision(None, "tables disagree")
 
-    key = str(parse_keys.canonical(value_of(analysis.get("source_table_analysis"))) or "")
+    points_by_key = points_by_key or {}
+    keys = parse_keys.analysis_keys(analysis, record, points_by_key)
     # Normalized before they are compared, as the tables are. Stage 1 writes "MNI" for one
     # sentence and "MNI152" for the next, and a set of the raw tokens reads two spellings of
     # one space as a conflict.
-    parsed = [normalize(p.get("space")) for p in ((points_by_key or {}).get(key) or [])]
+    parsed = [normalize(p.get("space")) for key in keys for p in (points_by_key[key] or [])]
     spaces = {d.value for d in parsed if d}
     if len(spaces) == 1:
         # An OTHER no rule named is not reported as though the parse answered: carrying
