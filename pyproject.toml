@@ -34,10 +34,10 @@ dependencies = [
     "nltk",
     # `study_schema.spaces`, the coordinate-space alias table shared with ingestion and
     # neurostore, `models.paper_parse`, the CoordinateParse pondie reads, and `keys`, the analysis
-    # key it checks each parse analysis against. Pinned to the merge of
-    # study_schema #61 (the Modality vocabulary pondie's modality normalizer reads), the commit
-    # the submodule is at.
-    "study-schema @ git+https://github.com/neurostuff/study_schema.git@abf53f5192dc088e29c4e4cc0b82400cf9b6f8f7",
+    # key it checks each parse analysis against. Pinned to the head of study_schema #66
+    # (contrast_direction), which holds main's #64 and #65 (`CoordinateSet.analyses`); ns-pond
+    # needs #66 and must pin the same commit. The commit the submodule is at.
+    "study-schema @ git+https://github.com/neurostuff/study_schema.git@dcf6071a6c8b1b65867026d841578d5266825cee",
 ]
 
 [project.optional-dependencies]
