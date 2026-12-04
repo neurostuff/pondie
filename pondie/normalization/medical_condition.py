@@ -537,20 +537,20 @@ def entries(link_: Link, mapping_tool: str) -> list[dict]:
     where = {"item": link_.item, "head": link_.head if link_.head != link_.text else None}
     if link_.sentinel == NO_CONDITION:
         how = "absent by flag" if link_.scope == "flag" else "absent by string"
-        return [_sidecar.entry("MONDO", _sidecar.ABSENT, mapping_tool, method=how, **where)]
+        return [_sidecar.entry("mondo", _sidecar.ABSENT, mapping_tool, method=how, **where)]
     confidence = min(1.0, max(0.0, link_.score)) if link_.method else None
     if not link_.mondo:
         return [_sidecar.entry(
-            "MONDO", _sidecar.UNMAPPED, mapping_tool, method=link_.method or "not read",
+            "mondo", _sidecar.UNMAPPED, mapping_tool, method=link_.method or "not read",
             confidence=confidence, qualifiers=list(link_.qualifiers), **where,
         )]
     out = [_sidecar.entry(
-        "MONDO", _sidecar.MAPPED, mapping_tool, value=link_.mondo, label=link_.label,
+        "mondo", _sidecar.MAPPED, mapping_tool, value=link_.mondo, label=link_.label,
         method=link_.method, confidence=confidence, qualifiers=list(link_.qualifiers), **where,
     )]
     if link_.onvoc_id:
         out.append(_sidecar.entry(
-            "ONVOC", _sidecar.MAPPED, mapping_tool, value=link_.onvoc_id, label=link_.onvoc,
+            "onvoc", _sidecar.MAPPED, mapping_tool, value=link_.onvoc_id, label=link_.onvoc,
             method=f"MONDO {link_.mondo} by {link_.onvoc_via}",
             rollup=True if link_.onvoc_via in _BROADER else None,
             qualifiers=list(link_.qualifiers), **where,

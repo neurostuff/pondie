@@ -120,20 +120,20 @@ def medical_entries(row: dict, mapping_tool: str) -> list[dict]:
     """One `groups_medical` row as entries, the same shape `medical_condition.entries` writes."""
     where = {"item": int(row["index"]), "method": row["route"]}
     if row["route"] == "NO_CONDITION":
-        return [_sidecar.entry("MONDO", _sidecar.ABSENT, mapping_tool, **where)]
+        return [_sidecar.entry("mondo", _sidecar.ABSENT, mapping_tool, **where)]
     score = None if _blank(row.get("score")) else min(1.0, max(0.0, float(row["score"])))
     if _blank(row.get("mondo")):
-        return [_sidecar.entry("MONDO", _sidecar.UNMAPPED, mapping_tool, confidence=score,
+        return [_sidecar.entry("mondo", _sidecar.UNMAPPED, mapping_tool, confidence=score,
                                **where)]
     out = [_sidecar.entry(
-        "MONDO", _sidecar.MAPPED, mapping_tool, value=row["mondo"], label=row.get("label"),
+        "mondo", _sidecar.MAPPED, mapping_tool, value=row["mondo"], label=row.get("label"),
         confidence=score,
         # The candidate a review row was accepted for is the coarser concept the string names.
         rollup=True if row["route"] == "review-contained" else None, **where,
     )]
     if not _blank(row.get("onvoc_id")):
         out.append(_sidecar.entry(
-            "ONVOC", _sidecar.MAPPED, mapping_tool, value=row["onvoc_id"],
+            "onvoc", _sidecar.MAPPED, mapping_tool, value=row["onvoc_id"],
             label=None if _blank(row.get("onvoc")) else row["onvoc"],
             rollup=True if row.get("query_via") == "rollup" else None, **where,
         ))
