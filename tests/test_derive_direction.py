@@ -18,6 +18,7 @@ import pytest
 
 from pondie.extraction.sign_split import split_opposite_signs  # noqa: E402
 from pondie.extraction.record import direction as dd, fix
+from pondie.formats import record_links
 
 # --- reading a contrast's own name ------------------------------------------
 
@@ -121,14 +122,12 @@ def test_mirroring_flips_directions_and_addresses_the_withheld_rows():
         },
     }
     withheld = {"points": [{"values": [{"kind": "t", "value": -2.9}]}]}
-    mirrored = dd.mirror_analysis(described, withheld, "t3#2")
+    mirrored = dd.mirror_analysis(described, withheld)
     got = [c["direction"]["value"] for c in mirrored["effect"]["cells"]]
     assert got == ["negative", "positive"]
     assert mirrored["mirror_of"] == "analysis_01"
-    # The rows live in the parse, addressed by the withheld entry's key. Nothing about the
-    # coordinates changes between the two readings of one contrast; what changes is the
-    # polarity, and that is on the cells.
-    assert mirrored["source_table_analysis"]["value"] == "t3#2"
+    # The rows live in the parse. Nothing about the coordinates changes between the two
+    # readings of one contrast; what changes is the polarity, and that is on the cells.
     assert "points" not in mirrored
     assert withheld["points"][0]["values"][0]["value"] == -2.9, "mutated its input"
 
@@ -140,7 +139,7 @@ def test_the_mirror_is_named_for_the_half_it_holds_not_the_half_it_came_from():
         "effect": {"cells": [{"level": {"value": "FESZ"}, "direction": {"value": "positive"}}]},
     }
     withheld = {"name": "FESZ > NC (reversed)", "points": []}
-    mirrored = dd.mirror_analysis(described, withheld, "t3#2")
+    mirrored = dd.mirror_analysis(described, withheld)
     # The cells say NC > FESZ, so a name saying "FESZ > NC" would contradict them -- and
     # would collide with the real analysis of that name on the same table.
     assert mirrored["name"]["value"] == "FESZ > NC (reversed)"
@@ -286,10 +285,11 @@ def test_the_mirror_is_built_from_the_corrected_record(tmp_path):
         "positive",
     ]
     assert mirrored["mirror_of"] == "a1"
-    # The mirror reaches its rows by the withheld entry's parse key, like every other
-    # analysis. Carrying them inline would put an attribute on Analysis that no class
+    # The mirror reaches its rows through the withheld entry's coordinate set, like every
+    # other analysis. Carrying them inline would put an attribute on Analysis that no class
     # declares, because the schema stores no coordinates at all.
-    assert mirrored["source_table_analysis"]["value"] == "#2"
+    held = next(c for c in body["coordinate_sets"] if c["local_id"] == "#2")
+    assert held["analyses"] == [mirrored["local_id"]]
     assert "points" not in mirrored and "coordinates" not in mirrored
 
 
@@ -342,7 +342,6 @@ def test_two_tables_reporting_the_same_contrast_each_get_their_own_mirror(tmp_pa
     def analysis(local_id: str, key: str, level: str) -> dict:
         return {
             "local_id": local_id,
-            "source_table_analysis": {"extraction_status": "extracted", "value": key},
             "name": {"extraction_status": "extracted", "value": "A > B"},
             "effect": {"cells": [_cell(level, "positive")]},
         }
@@ -351,7 +350,11 @@ def test_two_tables_reporting_the_same_contrast_each_get_their_own_mirror(tmp_pa
         "analyses": [
             analysis("a_t1_1", "t1#1", "ROI"),
             analysis("a_t2_1", "t2#1", "WHOLE-BRAIN"),
-        ]
+        ],
+        "coordinate_sets": [
+            {"local_id": "t1#1", "analyses": ["a_t1_1"]},
+            {"local_id": "t2#1", "analyses": ["a_t2_1"]},
+        ],
     }
     made = fix.mirror_withheld(body, stage1)
 
@@ -363,7 +366,7 @@ def test_two_tables_reporting_the_same_contrast_each_get_their_own_mirror(tmp_pa
     by_id = {a["local_id"]: a for a in body["analyses"]}
     for parent, key in (("a_t1_1", "t1#2"), ("a_t2_1", "t2#2")):
         mirror = by_id[f"{parent}-reversed"]
-        assert mirror["source_table_analysis"]["value"] == key
+        assert record_links.analysis_keys(mirror, body) == [key]
         assert (
             mirror["effect"]["cells"][0]["level"]["value"]
             == by_id[parent]["effect"]["cells"][0]["level"]["value"]

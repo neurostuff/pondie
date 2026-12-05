@@ -38,7 +38,6 @@ from pondie import paths, schema
 from pondie.extraction.models import Prompt
 from pondie.extraction.prompt import worked
 from pondie.extraction.record import ids
-from pondie.formats.values import read as read_value
 from pondie.extraction.record.fix import shape
 from pondie.formats import parse_keys
 from pondie.schema import reader
@@ -99,24 +98,29 @@ def nested_closure(sch: Schema, roots: list[str]) -> set[str]:
     return seen
 
 
+#: The Study lists the analysis side of a reply holds: an analysis and the coordinate sets that
+#: list it are emitted together, so the link is written by the pass that reads the listing.
+ANALYSIS_LISTS = ("analyses", "coordinate_sets")
+
+
 def mode_classes(sch: Schema, mode: str) -> tuple[set[str], list[str]]:
     """(classes to render, Study attributes to keep) for one pass."""
 
-    analysis_side = nested_closure(sch, ["Analysis"])
+    analysis_side = nested_closure(sch, ["Analysis", "CoordinateSet"])
     study = sch.attributes("Study")
 
     if mode == "analyses":
-        keep = ["analyses"]
+        keep = list(ANALYSIS_LISTS)
         return analysis_side - DETERMINISTIC_CLASSES, keep
 
     if mode == "single":
         entities, keep = mode_classes(sch, "entities")
-        return (analysis_side | entities) - DETERMINISTIC_CLASSES, keep + ["analyses"]
+        return (analysis_side | entities) - DETERMINISTIC_CLASSES, keep + list(ANALYSIS_LISTS)
 
     roots: list[str] = []
     keep = []
     for attr, slot in study.items():
-        if attr in ("analyses", "tables", "extraction_metadata", "local_id"):
+        if attr in (*ANALYSIS_LISTS, "tables", "extraction_metadata", "local_id"):
             continue
         keep.append(attr)
         if sch.classify(attr, slot) == "nested":
@@ -297,7 +301,7 @@ Reported in PROSE and in no table
   and `cited_from_other_paper` are what those are for. Read the sentence and say which it is.
 
   These entries have NO table. OMIT `tables` for an analysis you emit from one -- there
-  is nothing to point at, and a made-up id dangles. `source_table_analysis` is still
+  is nothing to point at, and a made-up id dangles. Its `coordinate_sets` entry is still
   REQUIRED and is what carries the sentence's coordinates back to your analysis.
 
   A coordinate marked `[in a table]` is reported by a parsed table as well. That does not
@@ -394,8 +398,8 @@ def listing_entries(document: Mapping[str, Any]) -> list[tuple[str, dict]]:
     repeated itself, and cover for one claim that was false.
 
     KEYS ARE COMPUTED BEFORE THE DROP, over the whole parse, so collapsing renumbers
-    nothing: a surviving entry keeps the key it had and a record's `source_table_analysis`
-    goes on resolving. This is also why the collapse belongs here rather than in a rewrite
+    nothing: a surviving entry keeps the key it had and a record's coordinate set keys go
+    on resolving. This is also why the collapse belongs here rather than in a rewrite
     of the parse -- dropping a mid-list entry from the FILE shifts every later key down,
     which would re-address a record's analyses silently instead of breaking them loudly.
     """
@@ -513,12 +517,13 @@ def listing_block(
         "On the first run with this channel one paper declined seven table row groups",
         "carrying 26 coordinates that way, including a 6-focus reappraisal contrast.",
         "",
-        "`source_table_analysis` is REQUIRED on every entry you emit here: copy the",
-        "bracketed `[parse key: ...]` of the listing entry you emitted it for, verbatim. It",
-        "is the only exact link between an analysis and the coordinate rows it was read",
-        "off -- `tables` cannot do it, because a table usually reports several contrasts",
-        "and several analyses usually cite the same table. If you SPLIT one listing entry",
-        "into several, every part carries the same key.",
+        "A `coordinate_sets` entry is REQUIRED for every listing entry you emit an analysis",
+        "for: `local_id` is that entry's bracketed `[parse key: ...]`, verbatim, and",
+        "`analyses` lists the local_id of every analysis read from it. It is the only exact",
+        "link between an analysis and the coordinate rows it was read off -- `tables` cannot",
+        "do it, because a table usually reports several contrasts and several analyses",
+        "usually cite the same table. If you SPLIT one listing entry into several analyses,",
+        "its entry lists every part; an analysis read off two entries is listed in both.",
         "",
         "`tables` is REQUIRED on every entry under a heading that carries a",
         "`[table local_id: ...]`: copy that id verbatim, and copy no other. It is the only",
@@ -536,8 +541,8 @@ def listing_block(
         first = entries[0][1]
         if table_id == PROSE_TABLE_ID:
             # No table to point at, so the `tables` requirement above cannot apply and
-            # saying otherwise would buy a dangling reference. `source_table_analysis`
-            # still does: it is what carries the coordinates back to the analysis.
+            # saying otherwise would buy a dangling reference. The coordinate set still
+            # does: it is what carries the coordinates back to the analysis.
             lines.append(PROSE_GROUP_NOTE)
         else:
             label = first.get("table_label") or f"Table {first.get('table_number')}"
@@ -824,8 +829,8 @@ missing, so a local_id you reference that you do not emit here is a dangling ref
 the record is rejected.
 
 Account for the stage-1 listing below on exactly the terms its own instructions give: an
-analysis for each result the paper reports, with `source_table_analysis` naming the entry,
-or a reasoned entry in a top-level `omitted` list. Tables already exist; do not emit them.
+analysis for each result the paper reports, listed under the entry's `coordinate_sets`
+entry, or a reasoned entry in a top-level `omitted` list. Tables already exist; do not emit them.
 Emit an Analysis for every tested effect the paper reports, including one that found
 nothing, whether or not the listing has an entry for it. That includes a comparison whose
 result the text describes but whose coordinates are only in a figure or a supplementary
@@ -947,7 +952,7 @@ def payload_keys(mode: str) -> list[str]:
         if "." not in v
         and v != "tables"
         and not schema.code_fills("Study", v)
-        and (mode == "single" or (v == "analyses") == analysis_side)
+        and (mode == "single" or (v in ANALYSIS_LISTS) == analysis_side)
     ]
     if mode == "demands":
         keys.append("required_entities")
@@ -1189,9 +1194,9 @@ def unconsumed_listing(payload: Mapping[str, Any], listing: Collection[str]) -> 
     """
 
     seen = {
-        str(read_value(analysis.get("source_table_analysis")) or "")
-        for analysis in payload.get("analyses") or []
-        if isinstance(analysis, Mapping)
+        str(coordinate_set.get("local_id") or "")
+        for coordinate_set in payload.get("coordinate_sets") or []
+        if isinstance(coordinate_set, Mapping) and coordinate_set.get("analyses")
     }
     excused = {
         str(entry.get("key") or "")
@@ -1205,8 +1210,8 @@ def unconsumed_listing(payload: Mapping[str, Any], listing: Collection[str]) -> 
         f"{len(missing)} stage-1 listing entry(s) are neither emitted as an analysis nor "
         f"recorded in `omitted`: {', '.join(repr(key) for key in missing[:8])}"
         + (f" and {len(missing) - 8} more" if len(missing) > 8 else "")
-        + ". Emit one `analyses` entry for each, copying its parse key into "
-        "`source_table_analysis` -- or, if a rule says to drop it, add it to `omitted` "
+        + ". Emit an `analyses` entry for each and a `coordinate_sets` entry keyed by its "
+        "parse key that lists it -- or, if a rule says to drop it, add it to `omitted` "
         "with a reason."
     ]
 

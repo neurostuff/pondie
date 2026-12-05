@@ -40,7 +40,7 @@ REFERENCE_SLOTS = frozenset(
         "ConnectivityDetails.target_regions",
         "ConnectivityEdge.source_region",
         "ConnectivityEdge.target_region",
-        "CoordinateSet.analysis",
+        "CoordinateSet.analyses",
         "CoordinateSet.regions",
         "DecodingClass.condition",
         "EEG.device",

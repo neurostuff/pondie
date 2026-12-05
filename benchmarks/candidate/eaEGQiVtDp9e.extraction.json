@@ -585,25 +585,6 @@
       "tables": [
         "tbl1"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "tab1#1",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "Table 1 — Brain regions showing ALFF differences between the Tuina group and the CCD group 28 days after surgery.",
-                  "start_char": 24239,
-                  "end_char": 24352
-                }
-              ]
-            }
-          ]
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -890,25 +871,6 @@
       "tables": [
         "tbl2"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "tab2#1",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "Table 2 — Brain regions showing ALFF differences between the CCD group and the Sham group 28 days after surgery.",
-                  "start_char": 27680,
-                  "end_char": 27792
-                }
-              ]
-            }
-          ]
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -1195,25 +1157,6 @@
       "tables": [
         "tbl3"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "tab3#1",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "Table 3 — Brain regions showing ALFF differences between the Tuina group and the Sham group 28 days after surgery.",
-                  "start_char": 31220,
-                  "end_char": 31334
-                }
-              ]
-            }
-          ]
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -1500,25 +1443,6 @@
       "tables": [
         "tbl3"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "tab3#2",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "Table 3 — Brain regions showing ALFF differences between the Tuina group and the Sham group 28 days after surgery.",
-                  "start_char": 31220,
-                  "end_char": 31334
-                }
-              ]
-            }
-          ]
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -1783,25 +1707,6 @@
       "tables": [
         "tbl4"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "tab4#1",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "Table 4 — Brain regions showing ALFF differences of Tuina group between 7 days and 28 days after surgery.",
-                  "start_char": 34626,
-                  "end_char": 34731
-                }
-              ]
-            }
-          ]
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -2066,25 +1971,6 @@
       "tables": [
         "tbl4"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "tab4#2",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "Table 4 — Brain regions showing ALFF differences of Tuina group between 7 days and 28 days after surgery.",
-                  "start_char": 34626,
-                  "end_char": 34731
-                }
-              ]
-            }
-          ]
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -2327,25 +2213,6 @@
       "tables": [
         "tbl5"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "tab5#1",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "Table 5 — Brain regions showing ALFF differences of CCD group between 7 days and 28 days after surgery.",
-                  "start_char": 38558,
-                  "end_char": 38661
-                }
-              ]
-            }
-          ]
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -2577,25 +2444,6 @@
       "tables": [
         "tbl5"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "tab5#2",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "Table 5 — Brain regions showing ALFF differences of CCD group between 7 days and 28 days after surgery.",
-                  "start_char": 38558,
-                  "end_char": 38661
-                }
-              ]
-            }
-          ]
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -4897,6 +4745,56 @@
           ]
         }
       }
+    }
+  ],
+  "coordinate_sets": [
+    {
+      "local_id": "tab1#1",
+      "analyses": [
+        "a_tab1_1"
+      ]
+    },
+    {
+      "local_id": "tab2#1",
+      "analyses": [
+        "a_tab2_1"
+      ]
+    },
+    {
+      "local_id": "tab3#1",
+      "analyses": [
+        "a_tab3_1"
+      ]
+    },
+    {
+      "local_id": "tab3#2",
+      "analyses": [
+        "a_tab3_2"
+      ]
+    },
+    {
+      "local_id": "tab4#1",
+      "analyses": [
+        "a_tab4_1"
+      ]
+    },
+    {
+      "local_id": "tab4#2",
+      "analyses": [
+        "a_tab4_2"
+      ]
+    },
+    {
+      "local_id": "tab5#1",
+      "analyses": [
+        "a_tab5_1"
+      ]
+    },
+    {
+      "local_id": "tab5#2",
+      "analyses": [
+        "a_tab5_2"
+      ]
     }
   ]
 }

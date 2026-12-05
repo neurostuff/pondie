@@ -30,6 +30,7 @@ from pathlib import Path
 from typing import Callable
 
 from pondie import paths
+from pondie.formats import record_links
 from pondie.formats.coordinate_parse import publication_facts
 
 UNANSWERABLE = None
@@ -458,7 +459,7 @@ def whole_brain_or_svc(record: dict) -> bool | None:
     if any("whole_brain" in ss for _a, ss in stated):
         return True
     reaches_coordinates = any(
-        read(a.get("source_table_analysis")) or read(a.get("tables"))
+        record_links.analysis_keys(a, record) or read(a.get("tables"))
         for a, _ss in stated)
     return bool(reaches_coordinates)
 

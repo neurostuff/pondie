@@ -1,0 +1,44 @@
+{
+ "analyses": [
+  {
+   "local_id": "a_t2_1",
+   "name": {
+    "extraction_status": "extracted",
+    "value": "Significant clusters (FDR, p < 0.05) revealed by the ALE analysis of the 20 lesion mapping studies.",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   },
+   "tables": [
+    "tbl2"
+   ]
+  }
+ ],
+ "coordinate_sets": [
+  {
+   "local_id": "analysis#8af70a19db796b6f",
+   "analysis": "a_t2_1",
+   "role": {
+    "extraction_status": "extracted",
+    "value": "anchor",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   }
+  },
+  {
+   "local_id": "analysis#7db7acd0dc549e38",
+   "analysis": "a_t2_1",
+   "role": {
+    "extraction_status": "extracted",
+    "value": "result",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   }
+  }
+ ]
+}

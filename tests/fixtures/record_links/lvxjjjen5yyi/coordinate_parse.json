@@ -1,0 +1,229 @@
+{
+ "header": {
+  "artifact_kind": "coordinate_parse",
+  "schema_version": "0.11.0",
+  "article_id": "lvxjjjen5yyi",
+  "identifiers": {
+   "pmid": "18550314",
+   "pmcid": null,
+   "doi": "10.1016/j.mri.2008.04.007",
+   "alternative_pmids": null,
+   "alternative_pmcids": null,
+   "alternative_dois": null,
+   "preprint_dois": null,
+   "preprint_pmids": null,
+   "preprint_pmcids": null,
+   "publication_status": "published"
+  },
+  "producer": {
+   "name": "ns-pond-ingestion-workflow",
+   "version": "paper_parse.17",
+   "stage": "sync",
+   "model": null,
+   "prompt_version": null
+  },
+  "inputs": [
+   {
+    "artifact_kind": "parsed_paper",
+    "fingerprint": "87aed7b0b2c50e0f61ea5d1bffe561e8a2b931ad463311e52f8f33106d48a57d",
+    "producer_version": null
+   },
+   {
+    "artifact_kind": "analyses",
+    "fingerprint": "6e13c51adbc0f3538d04a5a2430548a9",
+    "producer_version": null
+   }
+  ],
+  "created_at": null,
+  "neurostore_base_study_id": "3TZL9wVy7z3Y"
+ },
+ "parse_id": "6598e0f831e2b6d9dea8a9122bf977b6bd2b72949f9379140be310122cb3e2b0",
+ "text_sha256": "87aed7b0b2c50e0f61ea5d1bffe561e8a2b931ad463311e52f8f33106d48a57d",
+ "revision_of": null,
+ "analyses": [
+  {
+   "key": "analysis#8385027718606d40",
+   "cells": [
+    {
+     "row": 0,
+     "column_group": 2
+    },
+    {
+     "row": 1,
+     "column_group": 2
+    },
+    {
+     "row": 2,
+     "column_group": 2
+    },
+    {
+     "row": 4,
+     "column_group": 2
+    },
+    {
+     "row": 5,
+     "column_group": 2
+    },
+    {
+     "row": 6,
+     "column_group": 2
+    },
+    {
+     "row": 7,
+     "column_group": 2
+    }
+   ],
+   "text_spans": null,
+   "origin": "table",
+   "table_id": "tbl3",
+   "name": "Little finger",
+   "name_is_printed": null,
+   "description": null,
+   "coordinate_space": "TAL",
+   "space_as_printed": null,
+   "space_basis": null,
+   "role": "result",
+   "anchor_kind": null,
+   "from_prior_study": false,
+   "prior_study_evidence": null,
+   "role_confidence": 0.9874972105026245,
+   "role_source": "role-decision@v1+eb7ad21cbdab",
+   "split": null,
+   "derived_from": null,
+   "statistic": null,
+   "statistic_df": null,
+   "thresholds": null,
+   "points": [
+    {
+     "coordinates": [
+      -42.0,
+      -25.0,
+      60.0
+     ],
+     "space": null,
+     "row": 0,
+     "column_group": 2,
+     "text_span": null,
+     "values": null,
+     "cluster_size": 34.0,
+     "cluster_measure": "mm3",
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      -42.0,
+      -26.0,
+      52.0
+     ],
+     "space": null,
+     "row": 1,
+     "column_group": 2,
+     "text_span": null,
+     "values": null,
+     "cluster_size": 225.0,
+     "cluster_measure": "mm3",
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      -43.0,
+      -31.0,
+      54.0
+     ],
+     "space": null,
+     "row": 2,
+     "column_group": 2,
+     "text_span": null,
+     "values": null,
+     "cluster_size": 63.0,
+     "cluster_measure": "mm3",
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      -42.0,
+      -30.0,
+      56.0
+     ],
+     "space": null,
+     "row": 4,
+     "column_group": 2,
+     "text_span": null,
+     "values": null,
+     "cluster_size": 59.0,
+     "cluster_measure": "mm3",
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      -39.0,
+      -27.0,
+      55.0
+     ],
+     "space": null,
+     "row": 5,
+     "column_group": 2,
+     "text_span": null,
+     "values": null,
+     "cluster_size": 1173.0,
+     "cluster_measure": "mm3",
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      -42.0,
+      -28.0,
+      55.0
+     ],
+     "space": null,
+     "row": 6,
+     "column_group": 2,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": true,
+     "label": null
+    },
+    {
+     "coordinates": [
+      1.5,
+      2.6,
+      3.0
+     ],
+     "space": null,
+     "row": 7,
+     "column_group": 2,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": true,
+     "label": null
+    }
+   ]
+  }
+ ],
+ "tables": [
+  {
+   "table_id": "tbl1",
+   "reading": "coordinates",
+   "reason": null
+  },
+  {
+   "table_id": "tbl2",
+   "reading": "coordinates",
+   "reason": null
+  },
+  {
+   "table_id": "tbl3",
+   "reading": "coordinates",
+   "reason": null
+  }
+ ]
+}

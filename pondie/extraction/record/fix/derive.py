@@ -22,7 +22,7 @@ from pondie import schema
 from pondie.extraction.record import direction
 from pondie.extraction.record import spans as span_tools
 from pondie.extraction.record import walk
-from pondie.formats import coordinate_parse, parse_keys, values
+from pondie.formats import coordinate_parse, parse_keys, record_links, values
 from pondie.normalization import search_volume
 from pondie.normalization.coordinate_space import normalize as normalize_space
 from pondie.schema import reader
@@ -390,8 +390,7 @@ def mirror_withheld(body: dict[str, Any], parse: Path | None) -> list[str]:
     # case the join could not survive, and the reversed half of a mixed-sign table was
     # silently never built. A trailing space did it too.
     #
-    # `source_links` is repair 13 and this is repair 16, so every analysis that can carry a
-    # key already does. A SPLIT leaves several record analyses sharing one key; each is a
+    # A SPLIT leaves several record analyses under one key; each is a
     # contrast in its own right and each gets its mirror, which is the right semantics
     # rather than a tie to break.
     # Keyed on `(table_id, name)`, because a name alone is not unique and `listing_block`
@@ -413,13 +412,11 @@ def mirror_withheld(body: dict[str, Any], parse: Path | None) -> list[str]:
     by_key: dict[str, list[Mapping[str, Any]]] = {}
     for analysis in analyses:
         if isinstance(analysis, Mapping):
-            key = values.read(analysis.get("source_table_analysis"))
-            if isinstance(key, str) and key:
+            for key in record_links.analysis_keys(analysis, body):
                 by_key.setdefault(key, []).append(analysis)
 
     # The fallback, for the analyses that carry no key at all -- `derive_analysis_ids`
-    # measures that at about a quarter of them. Joined on `normalize_name`, as
-    # `resolve_source_table_analysis` does; the raw `==`
+    # measures that at about a quarter of them. Joined on `normalize_name`; the raw `==`
     # this replaced lost a match to a trailing space.
     by_folded_name: dict[str, list[Mapping[str, Any]]] = {}
     for analysis in analyses:
@@ -444,8 +441,9 @@ def mirror_withheld(body: dict[str, Any], parse: Path | None) -> list[str]:
             )
             continue
         for half in described:
-            mirrored = direction.mirror_analysis(half, entry, parse_key)
+            mirrored = direction.mirror_analysis(half, entry)
             analyses.append(mirrored)
+            record_links.list_under(body, parse_key, mirrored["local_id"], entry.get("role"))
             made.append(
                 f"{entry['mirror_of']} -> {mirrored.get('local_id')} "
                 f"(rows at {parse_key}, signs negated, joined on {route})"
@@ -483,25 +481,10 @@ def relabel_conclusions(body: dict[str, Any], sch: Schema) -> list[str]:
 def respell_text_keys(body: dict[str, Any]) -> list[str]:
     """Rewrite a `prose#N` parse key as `text#N`, the spelling `parse_keys` now mints.
 
-    In `Analysis.source_table_analysis` and `CoordinateSet.local_id`, the two slots that
-    hold one; nothing references a coordinate set by id. A record written before the respelling otherwise names keys the parse
-    no longer has, and `resolve_source_table_analysis` drops them as names of no row group.
+    In `CoordinateSet.local_id`, the slot that holds one; nothing references a coordinate set
+    by id. A record written before the respelling otherwise names keys the parse no longer has.
     """
     notes: list[str] = []
-    for index, analysis in enumerate(body.get("analyses") or []):
-        if not isinstance(analysis, dict):
-            continue
-        node = analysis.get("source_table_analysis")
-        old = values.read(node)
-        new = parse_keys.canonical(old)
-        if new == old:
-            continue
-        if values.is_field(node):
-            node["value"] = new
-        else:
-            analysis["source_table_analysis"] = new
-        notes.append(f"analyses[{index}].source_table_analysis: {old!r} -> {new!r}")
-
     for coordinate_set in body.get("coordinate_sets") or []:
         if not isinstance(coordinate_set, dict):
             continue
@@ -525,9 +508,9 @@ def _map_legacy_keys(
 
     Only where the paper has a parse and the stage-1 document the record was keyed
     against is still beside it; `coordinate_parse.match_legacy_keys` decides which keys
-    map. A key that does not map, or whose parse key another analysis or coordinate set
-    of the record already holds, is reported and left for `source_links` to judge. Returns
-    the notes, and each key left with the reason.
+    map. A key that does not map, or whose parse key another coordinate set of the record
+    already holds, is reported and left. Returns the notes, and each key left with the
+    reason.
     """
     if not coordinate_parse.is_coordinate_parse(parse) or not parse.is_file():
         return [], {}
@@ -537,10 +520,8 @@ def _map_legacy_keys(
     def legacy(key: Any) -> bool:
         return isinstance(key, str) and "#" in key and key not in known
 
-    analyses = [a for a in body.get("analyses") or [] if isinstance(a, dict)]
     sets = [c for c in body.get("coordinate_sets") or [] if isinstance(c, dict)]
-    linked = [values.read(a.get("source_table_analysis")) for a in analyses]
-    held = sorted({k for k in linked + [c.get("local_id") for c in sets] if legacy(k)})
+    held = sorted({k for k in [c.get("local_id") for c in sets] if legacy(k)})
     if not held:
         return [], {}
     stage1 = coordinate_parse.legacy_stage1(parse)
@@ -549,9 +530,9 @@ def _map_legacy_keys(
         return [f"{key!r}: {reason}" for key in held], dict.fromkeys(held, reason)
     match = coordinate_parse.match_legacy_keys(parse_keys.load(stage1), current)
 
-    # A parse key the record already holds, under its own name, belongs to that analysis or
-    # set; giving it to a second would make two of the paper's analyses one.
-    taken = {k for k in linked + [c.get("local_id") for c in sets] if k in known}
+    # A parse key the record already holds belongs to that set; giving it to a second would
+    # make two of the paper's analyses one.
+    taken = {k for k in [c.get("local_id") for c in sets] if k in known}
     mapping: dict[str, str] = {}
     refused: dict[str, str] = {}
     for old in held:
@@ -564,22 +545,6 @@ def _map_legacy_keys(
             mapping[old] = new
 
     notes: list[str] = []
-    for index, analysis in enumerate(body.get("analyses") or []):
-        if not isinstance(analysis, dict):
-            continue
-        node = analysis.get("source_table_analysis")
-        old = values.read(node)
-        if not legacy(old):
-            continue
-        path = f"analyses[{index}].source_table_analysis"
-        if old in refused:
-            notes.append(f"{path}: stage-1 key {old!r} left: {refused[old]}")
-            continue
-        if values.is_field(node):
-            node["value"] = mapping[old]
-        else:
-            analysis["source_table_analysis"] = mapping[old]
-        notes.append(f"{path}: stage-1 key {old!r} -> parse key {mapping[old]!r}")
     before = Counter(c.get("local_id") for c in sets)
     for coordinate_set in sets:
         old = coordinate_set.get("local_id")
@@ -610,13 +575,13 @@ def legacy_id_map(record: Mapping[str, Any], parse: Path, sch: Schema) -> dict[s
     body = copy.deepcopy(dict(record.get("study") or record))
     analyses = [a for a in body.get("analyses") or [] if isinstance(a, dict)]
     old_ids = [a.get("local_id") for a in analyses]
-    old_keys = [values.read(a.get("source_table_analysis")) for a in analyses]
+    old_keys = [next(iter(record_links.analysis_keys(a, body)), None) for a in analyses]
     _, refused = _map_legacy_keys(body, parse)
     known = set(parse_keys.parse_keys(parse_keys.load(parse)))
     keys: dict[str, str] = {}
     unmapped: dict[str, str] = {}
     for old, analysis in zip(old_keys, analyses):
-        new = values.read(analysis.get("source_table_analysis"))
+        new = next(iter(record_links.analysis_keys(analysis, body)), None)
         if not isinstance(old, str) or "#" not in old or old in known:
             continue
         if new in known:
@@ -632,67 +597,6 @@ def legacy_id_map(record: Mapping[str, Any], parse: Path, sch: Schema) -> dict[s
     return {"keys": keys, "ids": ids, "unmapped": unmapped}
 
 
-def resolve_source_table_analysis(body: dict[str, Any], parse: Path | None) -> list[str]:
-    """Verify, or deterministically fill, each analysis's link to its parsed row group.
-
-    `Analysis.source_table_analysis` is an exact route from an analysis to its
-    coordinates (`CoordinateSet.analysis` is the same join from the other side).
-    `tables` cannot stand in for it: a table usually reports several contrasts and
-    several analyses usually cite the same table.
-
-    Not left to the model. A key it invents resolves to nothing, and a key it omits
-    leaves the join to a later string match -- which is what this slot exists to replace.
-    A present key is checked against the parse and dropped if it names no row group,
-    and an absent one is filled when exactly one parsed entry under the cited tables
-    carries the same name. Where neither holds, the slot stays empty and the analysis is
-    honestly unjoinable rather than joined to a guess.
-    """
-
-    if not (parse and parse.is_file()):
-        return []
-    parsed = parse_keys.load(parse)
-    if not parsed:
-        return []
-
-    # The same keying the prompt prints, from the same function, so the two cannot drift.
-    keys = dict(zip(parse_keys.parse_keys(parsed), parsed))
-
-    def fold(text: Any) -> str:
-        # Keeps `<` and `>`: "PO > Sil" and "PO < Sil" are opposite contrasts.
-        return normalize_name(str(text or ""))
-
-    notes: list[str] = []
-    for index, analysis in enumerate(body.get("analyses") or []):
-        if not isinstance(analysis, Mapping):
-            continue
-        node = analysis.get("source_table_analysis")
-        claimed = values.read(node)
-        path = f"analyses[{index}].source_table_analysis"
-
-        if isinstance(claimed, str) and claimed in keys:
-            continue
-        if isinstance(claimed, str) and claimed:
-            analysis.pop("source_table_analysis", None)
-            notes.append(f"{path}: {claimed!r} names no parsed row group -- dropped")
-
-        cited = [t for t in (values.read(analysis.get("tables")) or []) if isinstance(t, str)]
-        wanted = fold(values.read(analysis.get("name")))
-        same = [
-            key
-            for key, entry in keys.items()
-            if fold(entry.get("name")) == wanted
-            and (not cited or str(entry.get("table_id")) in cited)
-        ]
-        if len(same) == 1 and wanted:
-            analysis["source_table_analysis"] = values.wrap(
-                same[0], source="generated", evidence="not_found"
-            )
-            notes.append(
-                f"{path}: filled {same[0]!r} from the parsed analysis of the " f"same name"
-            )
-    return notes
-
-
 def derive_analysis_ids(body: dict[str, Any], sch: Schema) -> list[str]:
     """Rename each analysis to an id the parse determines, not one the model chose.
 
@@ -703,14 +607,15 @@ def derive_analysis_ids(body: dict[str, Any], sch: Schema) -> list[str]:
     `paper|value|Analysis|<local_id>|<path>`, so a re-extraction orphans every answer a
     reviewer gave.
 
-    `source_table_analysis` is already a deterministic paper-scoped key, so the id is
-    derived from it: `a_<table id>_<ordinal>`, and every reference to the analysis follows.
+    The parse key of the analysis's first coordinate set is already a deterministic
+    paper-scoped key, so the id is derived from it: `a_<table id>_<ordinal>`, and every
+    reference to the analysis follows.
 
     An analysis with no key keeps the model's id. That is 25% of them and it is the
     honest outcome: the parse does not determine an id for a row group it cannot identify,
     and inventing a stable-looking one would claim otherwise.
 
-    Idempotent, and collision-safe: a SPLIT emits several analyses against one listing
+    Idempotent, and collision-safe: a SPLIT emits several analyses under one listing
     entry, so they share a key and are numbered apart in the order they appear.
     """
 
@@ -726,7 +631,7 @@ def derive_analysis_ids(body: dict[str, Any], sch: Schema) -> list[str]:
     for analysis in body.get("analyses") or []:
         if not isinstance(analysis, Mapping):
             continue
-        key = values.read(analysis.get("source_table_analysis"))
+        key = next(iter(record_links.analysis_keys(analysis, body)), None)
         if not isinstance(key, str) or "#" not in key:
             continue
         table_id, ordinal = parse_keys.split(key)
@@ -758,10 +663,9 @@ def rekey_coordinate_sets(
 ) -> list[str]:
     """Key a coordinate set by its parse key where it was keyed by its table's `local_id`.
 
-    A `CoordinateSet.local_id` is the parse key, `<table id>#<ordinal>`, the same key
-    `Analysis.source_table_analysis` holds. 13 of 78 sets in the 55-paper PTSD run used the
-    Table entity's id instead (`tbltable2#1` for parse key `823#1`), while their analyses
-    carried the right key. `table_map` says which parse table each Table came from, so the
+    A `CoordinateSet.local_id` is the parse key, `<table id>#<ordinal>`. 13 of 78 sets in
+    the 55-paper PTSD run used the Table entity's id instead (`tbltable2#1` for parse key
+    `823#1`). `table_map` says which parse table each Table came from, so the
     key is rewritten, and only to a key the parse has.
     """
     if not (parse and parse.is_file()) or table_map is None:

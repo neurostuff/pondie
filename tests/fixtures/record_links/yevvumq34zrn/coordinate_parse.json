@@ -1,0 +1,1677 @@
+{
+ "header": {
+  "artifact_kind": "coordinate_parse",
+  "schema_version": "0.11.0",
+  "article_id": "yevvumq34zrn",
+  "identifiers": {
+   "pmid": "22514528",
+   "pmcid": "PMC3322487",
+   "doi": "10.3389/fnhum.2012.00078",
+   "alternative_pmids": null,
+   "alternative_pmcids": null,
+   "alternative_dois": null,
+   "preprint_dois": null,
+   "preprint_pmids": null,
+   "preprint_pmcids": null,
+   "publication_status": "published"
+  },
+  "producer": {
+   "name": "ns-pond-ingestion-workflow",
+   "version": "paper_parse.17",
+   "stage": "sync",
+   "model": null,
+   "prompt_version": null
+  },
+  "inputs": [
+   {
+    "artifact_kind": "parsed_paper",
+    "fingerprint": "b87c3b1b00843dfce8cce60257cc9eee0b2d7968773b912cc415db70e93a24c6",
+    "producer_version": null
+   },
+   {
+    "artifact_kind": "analyses",
+    "fingerprint": "dee571c79cc3eea414e110a0bba3d21c",
+    "producer_version": null
+   }
+  ],
+  "created_at": null,
+  "neurostore_base_study_id": "6YgHboXRPaSq"
+ },
+ "parse_id": "a6ee1da8c1a905d493134ea46fca3ec9fedca75af2bc4cf27d3837e4b213e453",
+ "text_sha256": "b87c3b1b00843dfce8cce60257cc9eee0b2d7968773b912cc415db70e93a24c6",
+ "revision_of": null,
+ "analyses": [
+  {
+   "key": "analysis#8af70a19db796b6f",
+   "cells": [
+    {
+     "row": 0,
+     "column_group": 0
+    },
+    {
+     "row": 1,
+     "column_group": 0
+    },
+    {
+     "row": 2,
+     "column_group": 0
+    },
+    {
+     "row": 3,
+     "column_group": 0
+    },
+    {
+     "row": 4,
+     "column_group": 0
+    },
+    {
+     "row": 5,
+     "column_group": 0
+    },
+    {
+     "row": 6,
+     "column_group": 0
+    },
+    {
+     "row": 7,
+     "column_group": 0
+    },
+    {
+     "row": 8,
+     "column_group": 0
+    },
+    {
+     "row": 9,
+     "column_group": 0
+    },
+    {
+     "row": 10,
+     "column_group": 0
+    },
+    {
+     "row": 11,
+     "column_group": 0
+    },
+    {
+     "row": 12,
+     "column_group": 0
+    },
+    {
+     "row": 13,
+     "column_group": 0
+    },
+    {
+     "row": 14,
+     "column_group": 0
+    },
+    {
+     "row": 15,
+     "column_group": 0
+    },
+    {
+     "row": 16,
+     "column_group": 0
+    },
+    {
+     "row": 17,
+     "column_group": 0
+    },
+    {
+     "row": 18,
+     "column_group": 0
+    },
+    {
+     "row": 19,
+     "column_group": 0
+    },
+    {
+     "row": 20,
+     "column_group": 0
+    },
+    {
+     "row": 21,
+     "column_group": 0
+    },
+    {
+     "row": 22,
+     "column_group": 0
+    },
+    {
+     "row": 23,
+     "column_group": 0
+    },
+    {
+     "row": 24,
+     "column_group": 0
+    },
+    {
+     "row": 25,
+     "column_group": 0
+    },
+    {
+     "row": 26,
+     "column_group": 0
+    },
+    {
+     "row": 27,
+     "column_group": 0
+    },
+    {
+     "row": 28,
+     "column_group": 0
+    },
+    {
+     "row": 29,
+     "column_group": 0
+    },
+    {
+     "row": 30,
+     "column_group": 0
+    },
+    {
+     "row": 31,
+     "column_group": 0
+    },
+    {
+     "row": 32,
+     "column_group": 0
+    },
+    {
+     "row": 33,
+     "column_group": 0
+    },
+    {
+     "row": 34,
+     "column_group": 0
+    },
+    {
+     "row": 35,
+     "column_group": 0
+    },
+    {
+     "row": 36,
+     "column_group": 0
+    },
+    {
+     "row": 37,
+     "column_group": 0
+    },
+    {
+     "row": 38,
+     "column_group": 0
+    },
+    {
+     "row": 39,
+     "column_group": 0
+    },
+    {
+     "row": 40,
+     "column_group": 0
+    },
+    {
+     "row": 41,
+     "column_group": 0
+    },
+    {
+     "row": 42,
+     "column_group": 0
+    },
+    {
+     "row": 43,
+     "column_group": 0
+    },
+    {
+     "row": 44,
+     "column_group": 0
+    },
+    {
+     "row": 45,
+     "column_group": 0
+    },
+    {
+     "row": 46,
+     "column_group": 0
+    },
+    {
+     "row": 47,
+     "column_group": 0
+    },
+    {
+     "row": 48,
+     "column_group": 0
+    },
+    {
+     "row": 49,
+     "column_group": 0
+    },
+    {
+     "row": 50,
+     "column_group": 0
+    },
+    {
+     "row": 51,
+     "column_group": 0
+    },
+    {
+     "row": 52,
+     "column_group": 0
+    },
+    {
+     "row": 53,
+     "column_group": 0
+    },
+    {
+     "row": 54,
+     "column_group": 0
+    },
+    {
+     "row": 55,
+     "column_group": 0
+    },
+    {
+     "row": 56,
+     "column_group": 0
+    },
+    {
+     "row": 57,
+     "column_group": 0
+    },
+    {
+     "row": 58,
+     "column_group": 0
+    },
+    {
+     "row": 59,
+     "column_group": 0
+    },
+    {
+     "row": 60,
+     "column_group": 0
+    },
+    {
+     "row": 61,
+     "column_group": 0
+    },
+    {
+     "row": 62,
+     "column_group": 0
+    },
+    {
+     "row": 63,
+     "column_group": 0
+    },
+    {
+     "row": 64,
+     "column_group": 0
+    },
+    {
+     "row": 65,
+     "column_group": 0
+    },
+    {
+     "row": 66,
+     "column_group": 0
+    },
+    {
+     "row": 67,
+     "column_group": 0
+    },
+    {
+     "row": 68,
+     "column_group": 0
+    }
+   ],
+   "text_spans": null,
+   "origin": "table",
+   "table_id": "t1",
+   "name": "Overview of the 20 studies and peak coordinates used in the ALE analysis.",
+   "name_is_printed": null,
+   "description": null,
+   "coordinate_space": "OTHER",
+   "space_as_printed": null,
+   "space_basis": null,
+   "role": "reference",
+   "anchor_kind": null,
+   "from_prior_study": true,
+   "prior_study_evidence": [
+    {
+     "start_char": 14309,
+     "end_char": 14591,
+     "text": null
+    }
+   ],
+   "role_confidence": 0.9992941617965698,
+   "role_source": "role-decision@v1+eb7ad21cbdab",
+   "split": null,
+   "derived_from": null,
+   "statistic": null,
+   "statistic_df": null,
+   "thresholds": null,
+   "points": [
+    {
+     "coordinates": [
+      31.0,
+      -77.0,
+      37.0
+     ],
+     "space": "MNI",
+     "row": 0,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      34.0,
+      -74.0,
+      34.0
+     ],
+     "space": "MNI",
+     "row": 1,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      51.0,
+      -42.0,
+      31.0
+     ],
+     "space": "MNI",
+     "row": 2,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      36.0,
+      -10.0,
+      18.0
+     ],
+     "space": "MNI",
+     "row": 3,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      67.0,
+      -18.0,
+      5.0
+     ],
+     "space": "MNI",
+     "row": 4,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      29.0,
+      -29.0,
+      18.0
+     ],
+     "space": "MNI",
+     "row": 5,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      20.0,
+      -2.0,
+      30.0
+     ],
+     "space": "MNI",
+     "row": 6,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      33.0,
+      -47.0,
+      37.0
+     ],
+     "space": "MNI",
+     "row": 7,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      28.0,
+      -60.0,
+      28.0
+     ],
+     "space": "MNI",
+     "row": 8,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      49.0,
+      29.0,
+      15.0
+     ],
+     "space": "MNI",
+     "row": 9,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      38.0,
+      49.0,
+      8.0
+     ],
+     "space": "MNI",
+     "row": 10,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      52.0,
+      2.0,
+      33.0
+     ],
+     "space": "MNI",
+     "row": 11,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      35.0,
+      -26.0,
+      -10.0
+     ],
+     "space": "MNI",
+     "row": 12,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      64.0,
+      4.0,
+      16.0
+     ],
+     "space": "MNI",
+     "row": 13,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      44.0,
+      44.0,
+      20.0
+     ],
+     "space": "MNI",
+     "row": 14,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      60.0,
+      -24.0,
+      4.0
+     ],
+     "space": "MNI",
+     "row": 15,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      50.0,
+      -28.0,
+      -8.0
+     ],
+     "space": "MNI",
+     "row": 16,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      37.0,
+      6.0,
+      -20.0
+     ],
+     "space": "MNI",
+     "row": 17,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      37.0,
+      -36.0,
+      32.0
+     ],
+     "space": "MNI",
+     "row": 18,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      40.0,
+      -19.0,
+      39.0
+     ],
+     "space": "MNI",
+     "row": 19,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      56.0,
+      -29.0,
+      40.0
+     ],
+     "space": "MNI",
+     "row": 20,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      35.0,
+      13.0,
+      38.0
+     ],
+     "space": "MNI",
+     "row": 21,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      24.0,
+      26.0,
+      8.0
+     ],
+     "space": "MNI",
+     "row": 22,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      40.0,
+      -44.0,
+      26.0
+     ],
+     "space": "MNI",
+     "row": 23,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      54.0,
+      -58.0,
+      6.0
+     ],
+     "space": "MNI",
+     "row": 24,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      50.0,
+      -58.0,
+      44.0
+     ],
+     "space": "MNI",
+     "row": 25,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      50.0,
+      -62.0,
+      30.0
+     ],
+     "space": "MNI",
+     "row": 26,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      52.0,
+      -32.0,
+      40.0
+     ],
+     "space": "MNI",
+     "row": 27,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      48.0,
+      -24.0,
+      -8.0
+     ],
+     "space": "MNI",
+     "row": 28,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      44.0,
+      -8.0,
+      62.0
+     ],
+     "space": "MNI",
+     "row": 29,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      4.0,
+      -22.0,
+      -2.0
+     ],
+     "space": "MNI",
+     "row": 30,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      16.0,
+      8.0,
+      -10.0
+     ],
+     "space": "MNI",
+     "row": 31,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      50.0,
+      -38.0,
+      18.0
+     ],
+     "space": "MNI",
+     "row": 32,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      50.0,
+      -22.0,
+      40.0
+     ],
+     "space": "MNI",
+     "row": 33,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      52.0,
+      -72.0,
+      33.0
+     ],
+     "space": "MNI",
+     "row": 34,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      41.0,
+      -77.0,
+      18.0
+     ],
+     "space": "MNI",
+     "row": 35,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      44.0,
+      -71.0,
+      38.0
+     ],
+     "space": "MNI",
+     "row": 36,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      37.0,
+      6.0,
+      43.0
+     ],
+     "space": "MNI",
+     "row": 37,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      26.0,
+      -17.0,
+      53.0
+     ],
+     "space": "MNI",
+     "row": 38,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      39.0,
+      -77.0,
+      13.0
+     ],
+     "space": "MNI",
+     "row": 39,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      37.0,
+      45.0,
+      28.0
+     ],
+     "space": "MNI",
+     "row": 40,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      41.0,
+      39.0,
+      33.0
+     ],
+     "space": "MNI",
+     "row": 41,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      31.0,
+      12.0,
+      53.0
+     ],
+     "space": "MNI",
+     "row": 42,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      28.0,
+      -41.0,
+      53.0
+     ],
+     "space": "MNI",
+     "row": 43,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      37.0,
+      -26.0,
+      60.0
+     ],
+     "space": "MNI",
+     "row": 44,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      40.0,
+      2.0,
+      57.0
+     ],
+     "space": "MNI",
+     "row": 45,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      35.0,
+      -7.0,
+      49.0
+     ],
+     "space": "MNI",
+     "row": 46,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      37.0,
+      -19.0,
+      50.0
+     ],
+     "space": "MNI",
+     "row": 47,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      38.0,
+      -9.0,
+      -13.0
+     ],
+     "space": "MNI",
+     "row": 48,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      42.0,
+      -53.0,
+      43.0
+     ],
+     "space": "MNI",
+     "row": 49,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      34.0,
+      8.0,
+      22.0
+     ],
+     "space": "MNI",
+     "row": 50,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      43.0,
+      -67.0,
+      33.0
+     ],
+     "space": "MNI",
+     "row": 51,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      34.0,
+      -48.0,
+      29.0
+     ],
+     "space": "MNI",
+     "row": 52,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      69.0,
+      -9.0,
+      0.0
+     ],
+     "space": "MNI",
+     "row": 53,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      65.0,
+      -35.0,
+      34.0
+     ],
+     "space": "MNI",
+     "row": 54,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      63.0,
+      -55.0,
+      27.0
+     ],
+     "space": "MNI",
+     "row": 55,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      67.0,
+      -49.0,
+      8.0
+     ],
+     "space": "MNI",
+     "row": 56,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      69.0,
+      -34.0,
+      7.0
+     ],
+     "space": "MNI",
+     "row": 57,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      26.0,
+      -4.0,
+      58.0
+     ],
+     "space": "MNI",
+     "row": 58,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      29.0,
+      -38.0,
+      53.0
+     ],
+     "space": "MNI",
+     "row": 59,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      39.0,
+      -8.0,
+      26.0
+     ],
+     "space": "MNI",
+     "row": 60,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      30.0,
+      -5.0,
+      35.0
+     ],
+     "space": "MNI",
+     "row": 61,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      47.0,
+      -42.0,
+      20.0
+     ],
+     "space": "MNI",
+     "row": 62,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      30.0,
+      -22.0,
+      22.0
+     ],
+     "space": "MNI",
+     "row": 63,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      27.0,
+      3.0,
+      30.0
+     ],
+     "space": "MNI",
+     "row": 64,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      44.0,
+      -46.0,
+      32.0
+     ],
+     "space": "MNI",
+     "row": 65,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      28.0,
+      -10.0,
+      22.0
+     ],
+     "space": "MNI",
+     "row": 66,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      28.0,
+      -27.0,
+      28.0
+     ],
+     "space": "MNI",
+     "row": 67,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      55.0,
+      -21.0,
+      13.0
+     ],
+     "space": "MNI",
+     "row": 68,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    }
+   ]
+  },
+  {
+   "key": "analysis#4b4a6c2075f0eed0",
+   "cells": [
+    {
+     "row": 0,
+     "column_group": 0
+    },
+    {
+     "row": 1,
+     "column_group": 0
+    },
+    {
+     "row": 2,
+     "column_group": 0
+    },
+    {
+     "row": 3,
+     "column_group": 0
+    },
+    {
+     "row": 4,
+     "column_group": 0
+    },
+    {
+     "row": 5,
+     "column_group": 0
+    },
+    {
+     "row": 6,
+     "column_group": 0
+    },
+    {
+     "row": 7,
+     "column_group": 0
+    },
+    {
+     "row": 8,
+     "column_group": 0
+    }
+   ],
+   "text_spans": null,
+   "origin": "table",
+   "table_id": "t2",
+   "name": "ALE analysis of the 20 lesion mapping studies",
+   "name_is_printed": null,
+   "description": null,
+   "coordinate_space": "OTHER",
+   "space_as_printed": null,
+   "space_basis": null,
+   "role": "result",
+   "anchor_kind": null,
+   "from_prior_study": false,
+   "prior_study_evidence": null,
+   "role_confidence": 0.9998819828033447,
+   "role_source": "role-decision@v1+eb7ad21cbdab",
+   "split": null,
+   "derived_from": null,
+   "statistic": null,
+   "statistic_df": null,
+   "thresholds": null,
+   "points": [
+    {
+     "coordinates": [
+      40.0,
+      -46.0,
+      31.0
+     ],
+     "space": "MNI",
+     "row": 0,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": 704.0,
+     "cluster_measure": "mm3",
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      46.0,
+      -69.0,
+      35.0
+     ],
+     "space": "MNI",
+     "row": 1,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": 448.0,
+     "cluster_measure": "mm3",
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      54.0,
+      -29.0,
+      40.0
+     ],
+     "space": "MNI",
+     "row": 2,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": 376.0,
+     "cluster_measure": "mm3",
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      29.0,
+      -26.0,
+      23.0
+     ],
+     "space": "MNI",
+     "row": 3,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": 352.0,
+     "cluster_measure": "mm3",
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      29.0,
+      -39.0,
+      53.0
+     ],
+     "space": "MNI",
+     "row": 4,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": 336.0,
+     "cluster_measure": "mm3",
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      33.0,
+      -75.0,
+      35.0
+     ],
+     "space": "MNI",
+     "row": 5,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": 320.0,
+     "cluster_measure": "mm3",
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      49.0,
+      -26.0,
+      -8.0
+     ],
+     "space": "MNI",
+     "row": 6,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": 288.0,
+     "cluster_measure": "mm3",
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      48.0,
+      -40.0,
+      19.0
+     ],
+     "space": "MNI",
+     "row": 7,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": 256.0,
+     "cluster_measure": "mm3",
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      40.0,
+      -75.0,
+      15.0
+     ],
+     "space": "MNI",
+     "row": 8,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": 240.0,
+     "cluster_measure": "mm3",
+     "is_subpeak": false,
+     "label": null
+    }
+   ]
+  }
+ ],
+ "tables": [
+  {
+   "table_id": "t1",
+   "reading": "coordinates",
+   "reason": null
+  },
+  {
+   "table_id": "t2",
+   "reading": "coordinates",
+   "reason": null
+  }
+ ]
+}

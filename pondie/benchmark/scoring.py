@@ -714,20 +714,24 @@ class Aligner:
             return 0.0
         return 1.0 if self.map.get(b.parent) == a.parent else 0.0
 
-    #: The slot both sides record independently during extraction, naming the stage-1 table
-    #: entry an analysis was made from. When both have one it is identity rather than
-    #: evidence: two analyses built from `t3#1` are the same analysis whatever they are
-    #: called, and two built from different entries are not, however alike they read.
-    PROVENANCE = "source_table_analysis"
+    #: The slot both sides record independently during extraction, listing an analysis under
+    #: the parse entries it was made from (`CoordinateSet.analyses`, keyed by the entry's
+    #: parse key). When both have one it is identity rather than evidence: two analyses
+    #: built from `t3#1` are the same analysis whatever they are called, and two built from
+    #: different entries are not, however alike they read.
+    PROVENANCE = "analyses"
 
-    def provenance(self, entity: Entity) -> str:
-        field = entity.fields.get(self.PROVENANCE)
-        value = getattr(field, "value", "") if field is not None else ""
-        return str(parse_keys.canonical(value) or "")
+    def provenance(self, graph: Record, entity: Entity) -> str:
+        keys = sorted(
+            str(parse_keys.canonical(source))
+            for source, path in graph.incoming.get(entity.local_id, set())
+            if path == self.PROVENANCE
+        )
+        return "|".join(keys)
 
     def pair_score(self, etype: str, a: Entity, b: Entity) -> float:
         if etype == "Analysis":
-            mine, theirs = self.provenance(a), self.provenance(b)
+            mine, theirs = self.provenance(self.gold, a), self.provenance(self.cand, b)
             if mine and theirs:
                 return 1.0 if mine == theirs else 0.0
         attributes = self.field_score(etype, a, b)

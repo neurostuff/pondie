@@ -1,0 +1,912 @@
+{
+ "header": {
+  "artifact_kind": "coordinate_parse",
+  "schema_version": "0.11.0",
+  "article_id": "k7iqieq24uuk",
+  "identifiers": {
+   "pmid": "32947074",
+   "pmcid": null,
+   "doi": "10.1016/j.bandl.2020.104860",
+   "alternative_pmids": null,
+   "alternative_pmcids": null,
+   "alternative_dois": null,
+   "preprint_dois": null,
+   "preprint_pmids": null,
+   "preprint_pmcids": null,
+   "publication_status": "published"
+  },
+  "producer": {
+   "name": "ns-pond-ingestion-workflow",
+   "version": "paper_parse.17",
+   "stage": "sync",
+   "model": null,
+   "prompt_version": null
+  },
+  "inputs": [
+   {
+    "artifact_kind": "parsed_paper",
+    "fingerprint": "692c4fd1091876b1fc029cd138d680ad7103738a80f359bda0919d431ed6178b",
+    "producer_version": null
+   },
+   {
+    "artifact_kind": "analyses",
+    "fingerprint": "622b79c445d2bb362d36156265a91fb3",
+    "producer_version": null
+   }
+  ],
+  "created_at": null,
+  "neurostore_base_study_id": "EVAUdRTEXy7o"
+ },
+ "parse_id": "b2d3062807234a8cbd80ffc6c72a0a378a411ceda5fac7969221280656f7bb11",
+ "text_sha256": "692c4fd1091876b1fc029cd138d680ad7103738a80f359bda0919d431ed6178b",
+ "revision_of": null,
+ "analyses": [
+  {
+   "key": "analysis#ea5c5991aa18314c",
+   "cells": [
+    {
+     "row": 6,
+     "column_group": 0
+    },
+    {
+     "row": 7,
+     "column_group": 0
+    },
+    {
+     "row": 8,
+     "column_group": 0
+    },
+    {
+     "row": 9,
+     "column_group": 0
+    },
+    {
+     "row": 10,
+     "column_group": 0
+    },
+    {
+     "row": 11,
+     "column_group": 0
+    },
+    {
+     "row": 12,
+     "column_group": 0
+    },
+    {
+     "row": 13,
+     "column_group": 0
+    },
+    {
+     "row": 14,
+     "column_group": 0
+    },
+    {
+     "row": 15,
+     "column_group": 0
+    },
+    {
+     "row": 16,
+     "column_group": 0
+    },
+    {
+     "row": 17,
+     "column_group": 0
+    },
+    {
+     "row": 18,
+     "column_group": 0
+    },
+    {
+     "row": 19,
+     "column_group": 0
+    }
+   ],
+   "text_spans": null,
+   "origin": "table",
+   "table_id": "s1-table-003",
+   "name": "Table 2",
+   "name_is_printed": null,
+   "description": null,
+   "coordinate_space": "MNI",
+   "space_as_printed": null,
+   "space_basis": null,
+   "role": "anchor",
+   "anchor_kind": "roi",
+   "from_prior_study": false,
+   "prior_study_evidence": null,
+   "role_confidence": 0.8943396210670471,
+   "role_source": "role-decision@v1+eb7ad21cbdab",
+   "split": null,
+   "derived_from": null,
+   "statistic": null,
+   "statistic_df": null,
+   "thresholds": null,
+   "points": [
+    {
+     "coordinates": [
+      -38.0,
+      -1.0,
+      33.0
+     ],
+     "space": null,
+     "row": 6,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      -52.0,
+      -63.0,
+      37.0
+     ],
+     "space": null,
+     "row": 7,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      -48.0,
+      -55.0,
+      -24.0
+     ],
+     "space": null,
+     "row": 8,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      45.0,
+      -48.0,
+      -24.0
+     ],
+     "space": null,
+     "row": 9,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      -31.0,
+      -90.0,
+      -14.0
+     ],
+     "space": null,
+     "row": 10,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      -7.0,
+      -76.0,
+      -25.0
+     ],
+     "space": null,
+     "row": 11,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      29.0,
+      -84.0,
+      -13.0
+     ],
+     "space": null,
+     "row": 12,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      -50.0,
+      -52.0,
+      -23.0
+     ],
+     "space": null,
+     "row": 13,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      37.0,
+      -57.0,
+      -22.0
+     ],
+     "space": null,
+     "row": 14,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      18.0,
+      -77.0,
+      -22.0
+     ],
+     "space": null,
+     "row": 15,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      -35.0,
+      -73.0,
+      -23.0
+     ],
+     "space": null,
+     "row": 16,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      46.0,
+      -56.0,
+      -12.0
+     ],
+     "space": null,
+     "row": 17,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      35.0,
+      -65.0,
+      -19.0
+     ],
+     "space": null,
+     "row": 18,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      -35.0,
+      -69.0,
+      -23.0
+     ],
+     "space": null,
+     "row": 19,
+     "column_group": 0,
+     "text_span": null,
+     "values": null,
+     "cluster_size": null,
+     "cluster_measure": null,
+     "is_subpeak": false,
+     "label": null
+    }
+   ]
+  },
+  {
+   "key": "analysis#ab5d9fad7bc4f7f0",
+   "cells": [
+    {
+     "row": 1,
+     "column_group": 0
+    },
+    {
+     "row": 2,
+     "column_group": 0
+    },
+    {
+     "row": 3,
+     "column_group": 0
+    },
+    {
+     "row": 4,
+     "column_group": 0
+    }
+   ],
+   "text_spans": null,
+   "origin": "table",
+   "table_id": "t0020",
+   "name": "Left VWFA",
+   "name_is_printed": null,
+   "description": null,
+   "coordinate_space": "TAL",
+   "space_as_printed": null,
+   "space_basis": null,
+   "role": "result",
+   "anchor_kind": null,
+   "from_prior_study": false,
+   "prior_study_evidence": null,
+   "role_confidence": 0.9998918771743774,
+   "role_source": "role-decision@v1+eb7ad21cbdab",
+   "split": {
+    "half": "original",
+    "original_analysis": null,
+    "rule": "sign_of_directional_statistic"
+   },
+   "derived_from": null,
+   "statistic": "t",
+   "statistic_df": null,
+   "thresholds": null,
+   "points": [
+    {
+     "coordinates": [
+      -52.0,
+      -63.0,
+      37.0
+     ],
+     "space": null,
+     "row": 1,
+     "column_group": 0,
+     "text_span": null,
+     "values": [
+      {
+       "kind": "t",
+       "kind_as_printed": null,
+       "value": 3.36,
+       "level": null,
+       "correction": null
+      }
+     ],
+     "cluster_size": 181.0,
+     "cluster_measure": "voxels",
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      -48.0,
+      -55.0,
+      -24.0
+     ],
+     "space": null,
+     "row": 2,
+     "column_group": 0,
+     "text_span": null,
+     "values": [
+      {
+       "kind": "t",
+       "kind_as_printed": null,
+       "value": 3.84,
+       "level": null,
+       "correction": null
+      }
+     ],
+     "cluster_size": 136.0,
+     "cluster_measure": "voxels",
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      45.0,
+      -48.0,
+      -24.0
+     ],
+     "space": null,
+     "row": 2,
+     "column_group": 0,
+     "text_span": null,
+     "values": [
+      {
+       "kind": "t",
+       "kind_as_printed": null,
+       "value": 3.15,
+       "level": null,
+       "correction": null
+      }
+     ],
+     "cluster_size": 144.0,
+     "cluster_measure": "voxels",
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      -31.0,
+      -90.0,
+      -14.0
+     ],
+     "space": null,
+     "row": 3,
+     "column_group": 0,
+     "text_span": null,
+     "values": [
+      {
+       "kind": "t",
+       "kind_as_printed": null,
+       "value": 3.91,
+       "level": null,
+       "correction": null
+      }
+     ],
+     "cluster_size": 657.0,
+     "cluster_measure": "voxels",
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      -7.0,
+      -76.0,
+      -25.0
+     ],
+     "space": null,
+     "row": 4,
+     "column_group": 0,
+     "text_span": null,
+     "values": [
+      {
+       "kind": "t",
+       "kind_as_printed": null,
+       "value": 3.15,
+       "level": null,
+       "correction": null
+      }
+     ],
+     "cluster_size": 7604.0,
+     "cluster_measure": "voxels",
+     "is_subpeak": false,
+     "label": null
+    }
+   ]
+  },
+  {
+   "key": "analysis#6630cdba3937fcec",
+   "cells": [
+    {
+     "row": 0,
+     "column_group": 0
+    }
+   ],
+   "text_spans": null,
+   "origin": "table",
+   "table_id": "t0020",
+   "name": "Left VWFA (inverse)",
+   "name_is_printed": false,
+   "description": null,
+   "coordinate_space": "TAL",
+   "space_as_printed": null,
+   "space_basis": null,
+   "role": "result",
+   "anchor_kind": null,
+   "from_prior_study": false,
+   "prior_study_evidence": null,
+   "role_confidence": 0.9998161196708679,
+   "role_source": "role-decision@v1+eb7ad21cbdab",
+   "split": {
+    "half": "inverse",
+    "original_analysis": "analysis#ab5d9fad7bc4f7f0",
+    "rule": "sign_of_directional_statistic"
+   },
+   "derived_from": null,
+   "statistic": "t",
+   "statistic_df": null,
+   "thresholds": null,
+   "points": [
+    {
+     "coordinates": [
+      -38.0,
+      -1.0,
+      33.0
+     ],
+     "space": null,
+     "row": 0,
+     "column_group": 0,
+     "text_span": null,
+     "values": [
+      {
+       "kind": "t",
+       "kind_as_printed": null,
+       "value": 0.3,
+       "level": null,
+       "correction": null
+      }
+     ],
+     "cluster_size": 233.0,
+     "cluster_measure": "voxels",
+     "is_subpeak": false,
+     "label": null
+    }
+   ]
+  },
+  {
+   "key": "analysis#755ad96d5cb82cff",
+   "cells": [
+    {
+     "row": 6,
+     "column_group": 0
+    },
+    {
+     "row": 7,
+     "column_group": 0
+    }
+   ],
+   "text_spans": null,
+   "origin": "table",
+   "table_id": "t0020",
+   "name": "Right VWFA",
+   "name_is_printed": null,
+   "description": null,
+   "coordinate_space": "TAL",
+   "space_as_printed": null,
+   "space_basis": null,
+   "role": "result",
+   "anchor_kind": null,
+   "from_prior_study": false,
+   "prior_study_evidence": null,
+   "role_confidence": 0.9998408555984497,
+   "role_source": "role-decision@v1+eb7ad21cbdab",
+   "split": null,
+   "derived_from": null,
+   "statistic": "t",
+   "statistic_df": null,
+   "thresholds": null,
+   "points": [
+    {
+     "coordinates": [
+      29.0,
+      -84.0,
+      -13.0
+     ],
+     "space": null,
+     "row": 6,
+     "column_group": 0,
+     "text_span": null,
+     "values": [
+      {
+       "kind": "t",
+       "kind_as_printed": null,
+       "value": 3.65,
+       "level": null,
+       "correction": null
+      }
+     ],
+     "cluster_size": 553.0,
+     "cluster_measure": "voxels",
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      -50.0,
+      -52.0,
+      -23.0
+     ],
+     "space": null,
+     "row": 7,
+     "column_group": 0,
+     "text_span": null,
+     "values": [
+      {
+       "kind": "t",
+       "kind_as_printed": null,
+       "value": 3.84,
+       "level": null,
+       "correction": null
+      }
+     ],
+     "cluster_size": 399.0,
+     "cluster_measure": "voxels",
+     "is_subpeak": false,
+     "label": null
+    }
+   ]
+  },
+  {
+   "key": "analysis#b4f16f545ea6b269",
+   "cells": [
+    {
+     "row": 9,
+     "column_group": 0
+    },
+    {
+     "row": 10,
+     "column_group": 0
+    }
+   ],
+   "text_spans": null,
+   "origin": "table",
+   "table_id": "t0020",
+   "name": "Left FFA",
+   "name_is_printed": null,
+   "description": null,
+   "coordinate_space": "TAL",
+   "space_as_printed": null,
+   "space_basis": null,
+   "role": "result",
+   "anchor_kind": null,
+   "from_prior_study": false,
+   "prior_study_evidence": null,
+   "role_confidence": 0.9998962879180908,
+   "role_source": "role-decision@v1+eb7ad21cbdab",
+   "split": null,
+   "derived_from": null,
+   "statistic": "t",
+   "statistic_df": null,
+   "thresholds": null,
+   "points": [
+    {
+     "coordinates": [
+      37.0,
+      -57.0,
+      -22.0
+     ],
+     "space": null,
+     "row": 9,
+     "column_group": 0,
+     "text_span": null,
+     "values": [
+      {
+       "kind": "t",
+       "kind_as_printed": null,
+       "value": 3.73,
+       "level": null,
+       "correction": null
+      }
+     ],
+     "cluster_size": 501.0,
+     "cluster_measure": "voxels",
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      18.0,
+      -77.0,
+      -22.0
+     ],
+     "space": null,
+     "row": 10,
+     "column_group": 0,
+     "text_span": null,
+     "values": [
+      {
+       "kind": "t",
+       "kind_as_printed": null,
+       "value": 4.62,
+       "level": null,
+       "correction": null
+      }
+     ],
+     "cluster_size": 4305.0,
+     "cluster_measure": "voxels",
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      -35.0,
+      -73.0,
+      -23.0
+     ],
+     "space": null,
+     "row": 10,
+     "column_group": 0,
+     "text_span": null,
+     "values": [
+      {
+       "kind": "t",
+       "kind_as_printed": null,
+       "value": 4.18,
+       "level": null,
+       "correction": null
+      }
+     ],
+     "cluster_size": 2019.0,
+     "cluster_measure": "voxels",
+     "is_subpeak": false,
+     "label": null
+    }
+   ]
+  },
+  {
+   "key": "analysis#9c7edad85e4e02c6",
+   "cells": [
+    {
+     "row": 12,
+     "column_group": 0
+    },
+    {
+     "row": 13,
+     "column_group": 0
+    }
+   ],
+   "text_spans": null,
+   "origin": "table",
+   "table_id": "t0020",
+   "name": "Right FFA",
+   "name_is_printed": null,
+   "description": null,
+   "coordinate_space": "TAL",
+   "space_as_printed": null,
+   "space_basis": null,
+   "role": "result",
+   "anchor_kind": null,
+   "from_prior_study": false,
+   "prior_study_evidence": null,
+   "role_confidence": 0.9998772144317627,
+   "role_source": "role-decision@v1+eb7ad21cbdab",
+   "split": null,
+   "derived_from": null,
+   "statistic": "t",
+   "statistic_df": null,
+   "thresholds": null,
+   "points": [
+    {
+     "coordinates": [
+      46.0,
+      -56.0,
+      -12.0
+     ],
+     "space": null,
+     "row": 12,
+     "column_group": 0,
+     "text_span": null,
+     "values": [
+      {
+       "kind": "t",
+       "kind_as_printed": null,
+       "value": 2.61,
+       "level": null,
+       "correction": null
+      }
+     ],
+     "cluster_size": 110.0,
+     "cluster_measure": "voxels",
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      35.0,
+      -65.0,
+      -19.0
+     ],
+     "space": null,
+     "row": 13,
+     "column_group": 0,
+     "text_span": null,
+     "values": [
+      {
+       "kind": "t",
+       "kind_as_printed": null,
+       "value": 4.71,
+       "level": null,
+       "correction": null
+      }
+     ],
+     "cluster_size": 5700.0,
+     "cluster_measure": "voxels",
+     "is_subpeak": false,
+     "label": null
+    },
+    {
+     "coordinates": [
+      -35.0,
+      -69.0,
+      -23.0
+     ],
+     "space": null,
+     "row": 13,
+     "column_group": 0,
+     "text_span": null,
+     "values": [
+      {
+       "kind": "t",
+       "kind_as_printed": null,
+       "value": 4.71,
+       "level": null,
+       "correction": null
+      }
+     ],
+     "cluster_size": 5263.0,
+     "cluster_measure": "voxels",
+     "is_subpeak": false,
+     "label": null
+    }
+   ]
+  }
+ ],
+ "tables": [
+  {
+   "table_id": "t0005",
+   "reading": "rejected_by_triage",
+   "reason": "residual"
+  },
+  {
+   "table_id": "t0010",
+   "reading": "coordinates",
+   "reason": null
+  },
+  {
+   "table_id": "t0015",
+   "reading": "no_coordinates",
+   "reason": null
+  },
+  {
+   "table_id": "t0020",
+   "reading": "coordinates",
+   "reason": null
+  },
+  {
+   "table_id": "s1-table-001",
+   "reading": "rejected_by_triage",
+   "reason": "residual"
+  },
+  {
+   "table_id": "s1-table-002",
+   "reading": "rejected_by_triage",
+   "reason": "residual"
+  },
+  {
+   "table_id": "s1-table-003",
+   "reading": "coordinates",
+   "reason": null
+  }
+ ]
+}

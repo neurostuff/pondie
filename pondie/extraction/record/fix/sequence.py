@@ -65,9 +65,8 @@ class Repair:
     #:
     #: The point is `fill`, which runs between `satisfy` and the merge and asks a model
     #: about open slots. Measured over 15 papers, 215 of the 1,774 slots it offered were
-    #: ones a repair fills later -- 100 of them `source_table_analysis`, a join key read
-    #: off the parse that a model can only guess at. Running a repair where its
-    #: inputs are ready takes those off the ask.
+    #: ones a repair fills later. Running a repair where its inputs are ready takes those
+    #: off the ask.
     stage: str = "merged"
 
 
@@ -188,7 +187,7 @@ def build_sequence() -> tuple[Repair, ...]:
             "respell a `prose#N` parse key as the schema's `text#N`",
             lambda body, ctx: derive.respell_text_keys(body),
             # Before anything that joins a key to the parse: `coordinate_space`,
-            # `source_links`, `coordinate_set_keys`, `derived_ids`, `mirrored`.
+            # `coordinate_set_keys`, `derived_ids`, `mirrored`.
             stage="demands",
         ),
         Repair(
@@ -365,12 +364,6 @@ def build_sequence() -> tuple[Repair, ...]:
             stage="demands",
         ),
         Repair(
-            "source_links",
-            "verify or fill each analysis's link to its parsed rows",
-            lambda body, ctx: derive.resolve_source_table_analysis(body, ctx.parse),
-            stage="demands",
-        ),
-        Repair(
             "coordinate_set_keys",
             "key a coordinate set by its parse key, not its table's local_id",
             lambda body, ctx: derive.rekey_coordinate_sets(body, ctx.parse, ctx.table_map),
@@ -380,7 +373,8 @@ def build_sequence() -> tuple[Repair, ...]:
             "derived_ids",
             "rename each analysis to an id the parse determines",
             lambda body, ctx: derive.derive_analysis_ids(body, ctx.schema),
-            after="source_links",
+            # After `coordinate_set_keys`: an id is derived from its set's key.
+            after="coordinate_set_keys",
             stage="demands",
         ),
         Repair(

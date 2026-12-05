@@ -463,14 +463,6 @@
       "tables": [
         "tbl2"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "jad-80-jad200840-t002#1",
-        "value_source": "reported",
-        "evidence": {
-          "status": "not_found"
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -747,14 +739,6 @@
       "tables": [
         "tbl3"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "jad-80-jad200840-t003#1",
-        "value_source": "reported",
-        "evidence": {
-          "status": "not_found"
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -1021,14 +1005,6 @@
       "tables": [
         "tbl4"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "jad-80-jad200840-t004#1",
-        "value_source": "reported",
-        "evidence": {
-          "status": "not_found"
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -1189,14 +1165,6 @@
       "tables": [
         "tbl5"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "jad-80-jad200840-t005#1",
-        "value_source": "reported",
-        "evidence": {
-          "status": "not_found"
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -1401,25 +1369,6 @@
       "tables": [
         "tbl6"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "jad-80-jad200840-t006#1",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "Table 6 — Regions of significant association between VBM-GM and 11C-PiB SUVR in AD patients and HC",
-                  "start_char": 44932,
-                  "end_char": 45030
-                }
-              ]
-            }
-          ]
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -4686,6 +4635,38 @@
           ]
         }
       }
+    }
+  ],
+  "coordinate_sets": [
+    {
+      "local_id": "jad-80-jad200840-t002#1",
+      "analyses": [
+        "a_jad_80_jad200840_t002_1"
+      ]
+    },
+    {
+      "local_id": "jad-80-jad200840-t003#1",
+      "analyses": [
+        "a_jad_80_jad200840_t003_1"
+      ]
+    },
+    {
+      "local_id": "jad-80-jad200840-t004#1",
+      "analyses": [
+        "a_jad_80_jad200840_t004_1"
+      ]
+    },
+    {
+      "local_id": "jad-80-jad200840-t005#1",
+      "analyses": [
+        "a_jad_80_jad200840_t005_1"
+      ]
+    },
+    {
+      "local_id": "jad-80-jad200840-t006#1",
+      "analyses": [
+        "a_jad_80_jad200840_t006_1"
+      ]
     }
   ]
 }

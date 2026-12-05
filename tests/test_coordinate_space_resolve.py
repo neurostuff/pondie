@@ -10,8 +10,10 @@ from __future__ import annotations
 
 from pondie.normalization.coordinate_space import resolve
 
-ANALYSIS = {"coordinate_space": None, "tables": ["t1"], "source_table_analysis": "k"}
-NO_TABLES: dict = {"tables": []}
+ANALYSIS = {"local_id": "a1", "coordinate_space": None, "tables": ["t1"]}
+#: The coordinate set that lists the analysis, keyed `k`.
+SETS = [{"local_id": "k", "analyses": ["a1"]}]
+NO_TABLES: dict = {"tables": [], "coordinate_sets": SETS}
 
 
 def points(*spaces: str | None) -> dict:
@@ -20,12 +22,14 @@ def points(*spaces: str | None) -> dict:
 
 def test_the_analysis_field_outranks_the_tables_and_the_parse():
     analysis = dict(ANALYSIS, coordinate_space={"value": "Talairach"})
-    record = {"tables": [{"local_id": "t1", "coordinate_space": {"value": "MNI"}}]}
+    record = {"tables": [{"local_id": "t1", "coordinate_space": {"value": "MNI"}}],
+              "coordinate_sets": SETS}
     assert resolve(analysis, record, points("MNI")).value == "TAL"
 
 
 def test_a_table_answers_where_the_analysis_is_silent():
-    record = {"tables": [{"local_id": "t1", "coordinate_space": {"value": "MNI"}}]}
+    record = {"tables": [{"local_id": "t1", "coordinate_space": {"value": "MNI"}}],
+              "coordinate_sets": SETS}
     decided = resolve(ANALYSIS, record, points("TALAIRACH"))
     assert (decided.value, decided.reason) == ("MNI", "tables agree")
 

@@ -626,25 +626,6 @@
       "tables": [
         "tbl3"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "t3#1",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "Responder (−42, 34, 38) > Nonresponder (−34, 30, 46)",
-                  "start_char": 28814,
-                  "end_char": 28866
-                }
-              ]
-            }
-          ]
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -935,25 +916,6 @@
       "tables": [
         "tbl3"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "t3#2",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "Nonresponder (−34, 30, 46) > Responder (−42, 34, 38)",
-                  "start_char": 30308,
-                  "end_char": 30360
-                }
-              ]
-            }
-          ]
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -1989,6 +1951,20 @@
           "status": "not_applicable"
         }
       }
+    }
+  ],
+  "coordinate_sets": [
+    {
+      "local_id": "t3#1",
+      "analyses": [
+        "a_t3_1"
+      ]
+    },
+    {
+      "local_id": "t3#2",
+      "analyses": [
+        "a_t3_2"
+      ]
     }
   ]
 }

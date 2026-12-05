@@ -1,0 +1,40 @@
+{
+ "analyses": [
+  {
+   "local_id": "a_analysis_8385027718606d40",
+   "name": {
+    "extraction_status": "extracted",
+    "value": "Little finger",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   },
+   "tables": [
+    "tbl3"
+   ],
+   "source_table_analysis": {
+    "extraction_status": "extracted",
+    "value": "analysis#8385027718606d40",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   }
+  }
+ ],
+ "coordinate_sets": [
+  {
+   "local_id": "analysis#a4cca602fd750d3d",
+   "analysis": "a_analysis_8385027718606d40",
+   "role": {
+    "extraction_status": "extracted",
+    "value": "result",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   }
+  }
+ ]
+}

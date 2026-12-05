@@ -319,119 +319,17 @@ def _wrapped(value):
     }
 
 
-def _parse_doc(tmp_path, entries):
-    path = tmp_path / "analyses.json"
-    path.write_text(json.dumps({"analyses": entries}))
-    return path
-
-
-def test_a_present_key_that_names_a_row_group_is_left_alone(tmp_path):
-    parse = _parse_doc(
-        tmp_path,
-        [{"table_id": "t1", "name": "SZ > HC"}, {"table_id": "t1", "name": "HC > SZ"}],
-    )
-    body = {
-        "analyses": [
-            {
-                "local_id": "a1",
-                "tables": ["t1"],
-                "name": _wrapped("HC > SZ"),
-                "source_table_analysis": _wrapped("t1#2"),
-            }
-        ]
-    }
-    assert fix.resolve_source_table_analysis(body, parse) == []
-    assert body["analyses"][0]["source_table_analysis"]["value"] == "t1#2"
-
-
-def test_an_invented_key_is_dropped(tmp_path):
-    # A key that resolves to nothing is worse than none: it looks like a working join.
-    parse = _parse_doc(tmp_path, [{"table_id": "t1", "name": "SZ > HC"}])
-    body = {
-        "analyses": [
-            {
-                "local_id": "a1",
-                "tables": ["t1"],
-                "name": _wrapped("something else"),
-                "source_table_analysis": _wrapped("t9#7"),
-            }
-        ]
-    }
-    notes = fix.resolve_source_table_analysis(body, parse)
-    assert "source_table_analysis" not in body["analyses"][0]
-    assert notes and "names no parsed row group" in notes[0]
-
-
-def test_a_missing_key_is_filled_from_a_unique_name_match(tmp_path):
-    parse = _parse_doc(
-        tmp_path,
-        [{"table_id": "t1", "name": "SZ > HC"}, {"table_id": "t1", "name": "HC > SZ"}],
-    )
-    body = {"analyses": [{"local_id": "a1", "tables": ["t1"], "name": _wrapped("HC>SZ")}]}
-    notes = fix.resolve_source_table_analysis(body, parse)
-    assert body["analyses"][0]["source_table_analysis"]["value"] == "t1#2"
-    # Filled, not read off the page, so the provenance says so.
-    assert body["analyses"][0]["source_table_analysis"]["value_source"] == "generated"
-    assert notes
-
-
-def test_the_opposite_direction_is_never_matched_by_name(tmp_path):
-    # Only "PO > Sil" is parsed; the record's "PO < Sil" is a different contrast and must
-    # not take its points.
-    parse = _parse_doc(tmp_path, [{"table_id": "t1", "name": "PO > Sil"}])
-    body = {"analyses": [{"local_id": "a1", "tables": ["t1"], "name": _wrapped("PO < Sil")}]}
-    assert fix.resolve_source_table_analysis(body, parse) == []
-    assert "source_table_analysis" not in body["analyses"][0]
-
-
-def test_case_and_whitespace_differences_still_match(tmp_path):
-    parse = _parse_doc(tmp_path, [{"table_id": "t1", "name": "PO > Sil"}])
-    body = {"analyses": [{"local_id": "a1", "tables": ["t1"], "name": _wrapped("po>  SIL")}]}
-    fix.resolve_source_table_analysis(body, parse)
-    assert body["analyses"][0]["source_table_analysis"]["value"] == "t1#1"
-
-
-def test_an_ambiguous_name_leaves_the_analysis_honestly_unjoinable(tmp_path):
-    # Two row groups with the same name: the join is a guess, and the slot stays empty.
-    parse = _parse_doc(
-        tmp_path,
-        [{"table_id": "t1", "name": "SZ > HC"}, {"table_id": "t2", "name": "SZ > HC"}],
-    )
-    body = {"analyses": [{"local_id": "a1", "tables": ["t1", "t2"], "name": _wrapped("SZ > HC")}]}
-    assert fix.resolve_source_table_analysis(body, parse) == []
-    assert "source_table_analysis" not in body["analyses"][0]
-
-
-def test_the_key_is_scoped_to_the_tables_the_analysis_cites(tmp_path):
-    parse = _parse_doc(
-        tmp_path,
-        [{"table_id": "t1", "name": "SZ > HC"}, {"table_id": "t2", "name": "SZ > HC"}],
-    )
-    body = {"analyses": [{"local_id": "a1", "tables": ["t2"], "name": _wrapped("SZ > HC")}]}
-    fix.resolve_source_table_analysis(body, parse)
-    assert body["analyses"][0]["source_table_analysis"]["value"] == "t2#1"
-
-
-def test_no_parse_means_nothing_is_invented(tmp_path):
-    body = {"analyses": [{"local_id": "a1", "name": _wrapped("x")}]}
-    assert fix.resolve_source_table_analysis(body, tmp_path / "missing.json") == []
-    assert "source_table_analysis" not in body["analyses"][0]
-
-
-# --- derived analysis ids -----------------------------------------------------
-
+def _sets(*links):
+    """Coordinate sets keyed by parse key, each listing its analyses: ("t1#1", "a1", ...)."""
+    return [{"local_id": key, "analyses": list(ids)} for key, *ids in links]
 
 
 def test_an_analysis_id_is_derived_from_its_parse_key():
     # A model-chosen id is unstable: over the same 16 papers extracted twice, only four
     # produced identical analysis ids.
     body = {
-        "analyses": [
-            {
-                "local_id": "a_independent_component_spatial_maps",
-                "source_table_analysis": _wrapped("t0035#2"),
-            }
-        ]
+        "analyses": [{"local_id": "a_independent_component_spatial_maps"}],
+        "coordinate_sets": _sets(("t0035#2", "a_independent_component_spatial_maps")),
     }
     notes = fix.derive_analysis_ids(body, _SCH)
     assert body["analyses"][0]["local_id"] == "a_t0035_2"
@@ -439,7 +337,7 @@ def test_an_analysis_id_is_derived_from_its_parse_key():
 
 
 def test_deriving_ids_is_idempotent():
-    body = {"analyses": [{"local_id": "a_x", "source_table_analysis": _wrapped("t1#1")}]}
+    body = {"analyses": [{"local_id": "a_x"}], "coordinate_sets": _sets(("t1#1", "a_x"))}
     fix.derive_analysis_ids(body, _SCH)
     first = body["analyses"][0]["local_id"]
     assert fix.derive_analysis_ids(body, _SCH) == []
@@ -447,12 +345,10 @@ def test_deriving_ids_is_idempotent():
 
 
 def test_analyses_sharing_a_key_are_numbered_apart():
-    # A SPLIT emits several analyses against one listing entry, so they share a key.
+    # A SPLIT emits several analyses under one listing entry, so they share a key.
     body = {
-        "analyses": [
-            {"local_id": "a1", "source_table_analysis": _wrapped("t1#1")},
-            {"local_id": "a2", "source_table_analysis": _wrapped("t1#1")},
-        ]
+        "analyses": [{"local_id": "a1"}, {"local_id": "a2"}],
+        "coordinate_sets": _sets(("t1#1", "a1", "a2")),
     }
     fix.derive_analysis_ids(body, _SCH)
     assert [a["local_id"] for a in body["analyses"]] == ["a_t1_1", "a_t1_1_2"]
@@ -469,13 +365,10 @@ def test_an_analysis_with_no_key_keeps_the_models_id():
 def test_mirror_of_is_repointed_to_the_new_id():
     body = {
         "analyses": [
-            {"local_id": "a_described", "source_table_analysis": _wrapped("t1#1")},
-            {
-                "local_id": "a_described-reversed",
-                "mirror_of": "a_described",
-                "source_table_analysis": _wrapped("t1#2"),
-            },
-        ]
+            {"local_id": "a_described"},
+            {"local_id": "a_described-reversed", "mirror_of": "a_described"},
+        ],
+        "coordinate_sets": _sets(("t1#1", "a_described"), ("t1#2", "a_described-reversed")),
     }
     fix.derive_analysis_ids(body, _SCH)
     assert body["analyses"][0]["local_id"] == "a_t1_1"
@@ -485,11 +378,11 @@ def test_mirror_of_is_repointed_to_the_new_id():
 def test_a_coordinate_set_follows_its_analysis_to_the_new_id():
     # Left on the old id, every coordinate set dangles and the reply is retried for it.
     body = {
-        "analyses": [{"local_id": "ana_ptsd_lt_hc", "source_table_analysis": _wrapped("text#1")}],
-        "coordinate_sets": [{"local_id": "cs_1", "analysis": "ana_ptsd_lt_hc"}],
+        "analyses": [{"local_id": "ana_ptsd_lt_hc"}, {"local_id": "ana_ptsd_gt_hc"}],
+        "coordinate_sets": _sets(("text#1", "ana_ptsd_lt_hc", "ana_ptsd_gt_hc")),
     }
     fix.derive_analysis_ids(body, _SCH)
-    assert body["coordinate_sets"][0]["analysis"] == "a_text_1"
+    assert body["coordinate_sets"][0]["analyses"] == ["a_text_1", "a_text_1_2"]
 
 
 def test_a_derived_id_already_taken_leaves_both_alone():
@@ -497,8 +390,9 @@ def test_a_derived_id_already_taken_leaves_both_alone():
     body = {
         "analyses": [
             {"local_id": "a_t1_1", "name": _wrapped("already answers to it")},
-            {"local_id": "a_other", "source_table_analysis": _wrapped("t1#1")},
-        ]
+            {"local_id": "a_other"},
+        ],
+        "coordinate_sets": _sets(("t1#1", "a_other")),
     }
     notes = fix.derive_analysis_ids(body, _SCH)
     assert body["analyses"][1]["local_id"] == "a_other"
@@ -560,10 +454,7 @@ def test_no_repair_introduces_a_dangling_reference():
 
 
 def test_deriving_ids_introduces_no_dangling_reference():
-    body = {
-        "analyses": [{"local_id": "ana_x", "source_table_analysis": _wrapped("text#1")}],
-        "coordinate_sets": [{"local_id": "cs_1", "analysis": "ana_x"}],
-    }
+    body = {"analyses": [{"local_id": "ana_x"}], "coordinate_sets": _sets(("text#1", "ana_x"))}
     log = fix.apply_all(body, fix.Context(schema=_SCH), stage="demands")
     assert log.introduced == {}
 
@@ -874,7 +765,7 @@ def test_a_coordinate_set_keyed_by_its_tables_local_id_takes_the_parse_key(tmp_p
     parse = tmp_path / "analyses.json"
     parse.write_text(json.dumps({"analyses": [{"table_id": "823"}, {"table_id": "824"}]}))
     table_map = {"823": "tbltable2", "824": "tbltable3"}
-    body = {"coordinate_sets": [{"local_id": "tbltable2#1", "analysis": "a_823_1"},
+    body = {"coordinate_sets": [{"local_id": "tbltable2#1", "analyses": ["a_823_1"]},
                                 {"local_id": "tbltable2#2"}, {"local_id": "text#1"}]}
     notes = fix.derive.rekey_coordinate_sets(body, parse, table_map)
     assert [s["local_id"] for s in body["coordinate_sets"]] == ["823#1", "tbltable2#2", "text#1"]
@@ -1224,20 +1115,7 @@ def test_a_record_keyed_prose_is_respelled_before_its_keys_are_checked(tmp_path)
     parse = tmp_path / "analyses.json"
     parse.write_text(json.dumps({"analyses": [
         {"table_id": "prose", "name": "A > B", "points": [{"coordinates": [1, 2, 3]}]}]}))
-    body = {
-        "analyses": [{"local_id": "ana_x", "source_table_analysis": _wrapped("prose#1")}],
-        "coordinate_sets": [{"local_id": "prose#1", "analysis": "ana_x"}],
-    }
+    body = {"analyses": [{"local_id": "ana_x"}], "coordinate_sets": _sets(("prose#1", "ana_x"))}
     log = fix.apply_all(body, fix.Context(schema=_SCH, parse=parse), stage="demands")
-    assert body["analyses"][0]["source_table_analysis"]["value"] == "text#1"
     assert body["coordinate_sets"][0]["local_id"] == "text#1"
     assert dict(log.entries)["text_keys"]
-    assert not dict(log.entries).get("source_links"), "the respelled key resolves"
-
-
-def test_an_old_prose_key_still_joins_to_its_points():
-    from pondie.normalization import coordinate_space
-
-    analysis = {"source_table_analysis": _wrapped("prose#1")}
-    decision = coordinate_space.resolve(analysis, {}, {"text#1": [{"space": "MNI"}]})
-    assert decision.value == "MNI"

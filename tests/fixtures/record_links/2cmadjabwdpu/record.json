@@ -1,0 +1,39 @@
+{
+ "analyses": [
+  {
+   "local_id": "a_brb32646_tbl1_1",
+   "name": {
+    "extraction_status": "extracted",
+    "value": "Activation likelihood estimation (ALE) of 12 task-based fMRI experiments related to goal-oriented attentional processing",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   },
+   "tables": [
+    "tbl1"
+   ],
+   "source_table_analysis": {
+    "extraction_status": "extracted",
+    "value": "analysis#86853235ba07ceec",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   }
+  }
+ ],
+ "coordinate_sets": [
+  {
+   "local_id": "analysis#86853235ba07ceec",
+   "role": {
+    "extraction_status": "extracted",
+    "value": "result",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   }
+  }
+ ]
+}

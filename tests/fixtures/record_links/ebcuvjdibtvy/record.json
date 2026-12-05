@@ -1,0 +1,202 @@
+{
+ "analyses": [
+  {
+   "local_id": "a_t2_1",
+   "name": {
+    "extraction_status": "extracted",
+    "value": "Mentalizing",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   },
+   "tables": [
+    "tbl2"
+   ],
+   "source_table_analysis": {
+    "extraction_status": "not_reported",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   }
+  },
+  {
+   "local_id": "a_t2_2",
+   "name": {
+    "extraction_status": "extracted",
+    "value": "Visual semantic cognition",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   },
+   "tables": [
+    "tbl2"
+   ],
+   "source_table_analysis": {
+    "extraction_status": "not_reported",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   }
+  },
+  {
+   "local_id": "a_analysis_df03adc40ac492c0",
+   "name": {
+    "extraction_status": "extracted",
+    "value": "Mentalizing (x-axis)",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   },
+   "tables": [
+    "tbl2"
+   ],
+   "source_table_analysis": {
+    "extraction_status": "extracted",
+    "value": "analysis#df03adc40ac492c0",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   }
+  },
+  {
+   "local_id": "a_analysis_df03adc40ac492c0_2",
+   "name": {
+    "extraction_status": "extracted",
+    "value": "Mentalizing (y-axis)",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   },
+   "tables": [
+    "tbl2"
+   ],
+   "source_table_analysis": {
+    "extraction_status": "extracted",
+    "value": "analysis#df03adc40ac492c0",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   }
+  },
+  {
+   "local_id": "a_analysis_df03adc40ac492c0_3",
+   "name": {
+    "extraction_status": "extracted",
+    "value": "Mentalizing (z-axis)",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   },
+   "tables": [
+    "tbl2"
+   ],
+   "source_table_analysis": {
+    "extraction_status": "extracted",
+    "value": "analysis#df03adc40ac492c0",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   }
+  },
+  {
+   "local_id": "a_analysis_ccc52bd953a6083b",
+   "name": {
+    "extraction_status": "extracted",
+    "value": "Visual semantic cognition (x-axis)",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   },
+   "tables": [
+    "tbl2"
+   ],
+   "source_table_analysis": {
+    "extraction_status": "extracted",
+    "value": "analysis#ccc52bd953a6083b",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   }
+  },
+  {
+   "local_id": "a_analysis_ccc52bd953a6083b_2",
+   "name": {
+    "extraction_status": "extracted",
+    "value": "Visual semantic cognition (y-axis)",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   },
+   "tables": [
+    "tbl2"
+   ],
+   "source_table_analysis": {
+    "extraction_status": "extracted",
+    "value": "analysis#ccc52bd953a6083b",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   }
+  },
+  {
+   "local_id": "a_analysis_ccc52bd953a6083b_3",
+   "name": {
+    "extraction_status": "extracted",
+    "value": "Visual semantic cognition (z-axis)",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   },
+   "tables": [
+    "tbl2"
+   ],
+   "source_table_analysis": {
+    "extraction_status": "extracted",
+    "value": "analysis#ccc52bd953a6083b",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   }
+  }
+ ],
+ "coordinate_sets": [
+  {
+   "local_id": "analysis#df03adc40ac492c0",
+   "analysis": "a_t2_1",
+   "role": {
+    "extraction_status": "extracted",
+    "value": "result",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   }
+  },
+  {
+   "local_id": "analysis#ccc52bd953a6083b",
+   "analysis": "a_t2_2",
+   "role": {
+    "extraction_status": "extracted",
+    "value": "result",
+    "value_source": "generated",
+    "evidence": {
+     "status": "not_applicable"
+    }
+   }
+  }
+ ]
+}

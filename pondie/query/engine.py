@@ -36,7 +36,7 @@ from typing import Any, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from pondie import paths
-from pondie.formats import parse_keys
+from pondie.formats import parse_keys, record_links
 from pondie.formats.values import value_of
 from pondie.normalization import UNKNOWN, contrasts, coordinate_space  # noqa: E402
 
@@ -644,12 +644,12 @@ def select(
                 lost[f"space={resolved.value} ({resolved.reason})"] += 1
                 continue
 
-            entry = keyed.get(parse_keys.canonical(value_of(analysis.get("source_table_analysis"))))
-            if entry is None:
+            entries = [keyed[k] for k in record_links.analysis_keys(analysis, body) if k in keyed]
+            if not entries:
                 # Two different problems, and only one is the extraction's fault.
                 lost["no parse synced" if not keyed else "no joinable row group"] += 1
                 continue
-            pts = _points(entry, resolved.value)
+            pts = [point for entry in entries for point in _points(entry, resolved.value)]
             if not pts:
                 lost["no placeable coordinates"] += 1
                 continue

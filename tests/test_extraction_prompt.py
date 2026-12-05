@@ -463,8 +463,8 @@ def test_a_listing_entry_neither_emitted_nor_omitted_is_a_failure() -> None:
     1,817 records, and 88% of their names carry a tested-effect cue. Nothing caught it
     because nothing compared the listing to what came back."""
 
-    emitted = {"analyses": [{"source_table_analysis":
-                             {"value": "t1#1", "extraction_status": "extracted"}}]}
+    emitted = {"analyses": [{"local_id": "a1"}],
+               "coordinate_sets": [{"local_id": "t1#1", "analyses": ["a1"]}]}
 
     assert render.unconsumed_listing(emitted, {"t1#1"}) == []
     assert render.unconsumed_listing({"analyses": []}, {"t1#1"})

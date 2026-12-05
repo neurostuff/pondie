@@ -504,25 +504,6 @@
       "tables": [
         "tbl2"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "t2#1",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "Table 2 — Regional activations in two-sample T-test of men vs. women.",
-                  "start_char": 40319,
-                  "end_char": 40388
-                }
-              ]
-            }
-          ]
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -782,25 +763,6 @@
       "tables": [
         "tbl2"
       ],
-      "source_table_analysis": {
-        "extraction_status": "extracted",
-        "value": "t2#2",
-        "value_source": "reported",
-        "evidence": {
-          "status": "present",
-          "sets": [
-            {
-              "spans": [
-                {
-                  "text": "Table 2 — Regional activations in two-sample T-test of men vs. women.",
-                  "start_char": 40319,
-                  "end_char": 40388
-                }
-              ]
-            }
-          ]
-        }
-      },
       "coordinate_space": {
         "extraction_status": "extracted",
         "value": "MNI",
@@ -2552,6 +2514,20 @@
           ]
         }
       }
+    }
+  ],
+  "coordinate_sets": [
+    {
+      "local_id": "t2#1",
+      "analyses": [
+        "a_t2_1"
+      ]
+    },
+    {
+      "local_id": "t2#2",
+      "analyses": [
+        "a_t2_2"
+      ]
     }
   ]
 }

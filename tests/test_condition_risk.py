@@ -143,7 +143,7 @@ def test_an_at_risk_row_writes_its_role_and_one_entry_per_basis() -> None:
                   score=1.0, at_risk=True, bases=("familial", "genetic"))
     written = [(e["vocabulary"], e.get("value"), e.get("head")) for e in mc.entries(row, "tool")]
     assert written == [
-        ("MONDO", "MONDO:0004975", "AD"),
+        ("mondo", "MONDO:0004975", "AD"),
         ("ConditionRole", "at_risk", "AD"),
         ("RiskBasis", "familial", "AD"),
         ("RiskBasis", "genetic", "AD"),
@@ -158,7 +158,7 @@ def test_a_risk_naming_no_condition_is_an_unmapped_row_with_its_role() -> None:
     row = mc.Link(study="s", group="g", text="APOE ε4 carrier", sentinel=AT_RISK,
                   qualifiers=("APOE ε4",), at_risk=True, bases=("genetic",))
     written = [(e["vocabulary"], e["status"], e.get("value")) for e in mc.entries(row, "tool")]
-    assert written == [("MONDO", "unmapped", None), ("ConditionRole", "mapped", "at_risk"),
+    assert written == [("mondo", "unmapped", None), ("ConditionRole", "mapped", "at_risk"),
                        ("RiskBasis", "mapped", "genetic")]
 
 
@@ -166,4 +166,4 @@ def test_a_condition_the_group_has_writes_no_role() -> None:
     """Primary or comorbid is the caller's to say; only `at_risk` is decided here."""
     row = mc.Link(study="s", group="g", text="Schizophrenia", mondo="MONDO:0005090",
                   label="schizophrenia", method="lexical", score=1.0)
-    assert [e["vocabulary"] for e in mc.entries(row, "tool")] == ["MONDO"]
+    assert [e["vocabulary"] for e in mc.entries(row, "tool")] == ["mondo"]

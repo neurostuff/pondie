@@ -852,7 +852,7 @@ def test_a_field_that_could_never_have_had_a_sentence_is_not_flagged():
                 {
                     "local_id": "t",
                     "caption": claimed("Table 1. Peaks"),
-                    "source_table_analysis": claimed("3#1"),
+                    "table_id": claimed("3"),
                 }
             ]
         },

@@ -49,7 +49,7 @@ RANGE_TO_TYPE = {
 
 #: Slots that carry cross-references or pipeline bookkeeping rather than anything a reader
 #: could find in the paper. Asking for them invites invented identifiers.
-SKIP_SLOTS = {"id", "mirror_of", "source_table_analysis", "inputs_from",
+SKIP_SLOTS = {"id", "mirror_of", "inputs_from",
               "defines_regions", "tables", "model_representation_notes"}
 
 #: `local_id` is offered on every class, not just Analysis. Without it the model could name
