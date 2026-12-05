@@ -35,8 +35,9 @@ dependencies = [
     # `study_schema.spaces`, the coordinate-space alias table shared with ingestion and
     # neurostore, `models.paper_parse`, the CoordinateParse pondie reads, and `keys`, the analysis
     # key it checks each parse analysis against. Pinned to the head of study_schema #66
-    # (contrast_direction), which holds main's #64 and #65 (`CoordinateSet.analyses`); ns-pond
-    # needs #66 and must pin the same commit. The commit the submodule is at.
+    # (contrast_direction), which holds main's #63 (ConditionRole and RiskBasis, which the
+    # condition linker writes), #64 and #65 (`CoordinateSet.analyses`); ns-pond needs #66 and
+    # must pin the same commit. The commit the submodule is at.
     "study-schema @ git+https://github.com/neurostuff/study_schema.git@dcf6071a6c8b1b65867026d841578d5266825cee",
 ]
 
