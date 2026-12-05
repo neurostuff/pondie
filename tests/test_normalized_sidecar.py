@@ -55,12 +55,12 @@ def test_a_comorbid_item_gets_an_entry_per_head_and_vocabulary():
     entries = group["medical_condition"]["normalized"]
 
     assert [(e["item"], e["vocabulary"], e["status"], e.get("head")) for e in entries] == [
-        (0, "MONDO", "mapped", None),
-        (0, "ONVOC", "mapped", None),
-        (1, "MONDO", "mapped", "depression"),
-        (1, "ONVOC", "mapped", "depression"),
-        (1, "MONDO", "unmapped", "anxiety"),
-        (2, "MONDO", "absent", None),
+        (0, "mondo", "mapped", None),
+        (0, "onvoc", "mapped", None),
+        (1, "mondo", "mapped", "depression"),
+        (1, "onvoc", "mapped", "depression"),
+        (1, "mondo", "unmapped", "anxiety"),
+        (2, "mondo", "absent", None),
     ]
     assert entries[3]["rollup"] is True, "ONVOC through an ancestor is broader than the paper"
     assert "rollup" not in entries[1]
@@ -113,7 +113,7 @@ def test_the_migration_moves_siblings_and_attaches_table_rows():
 
     medical_entries = group["medical_condition"]["normalized"]
     assert [(e["item"], e["vocabulary"], e["status"]) for e in medical_entries] == [
-        (0, "MONDO", "mapped"), (0, "ONVOC", "mapped"), (1, "MONDO", "unmapped")]
+        (0, "mondo", "mapped"), (0, "onvoc", "mapped"), (1, "mondo", "unmapped")]
     assert medical_entries[1]["rollup"] is True
     assert tally["medical rows skipped, no index"] == 1
 

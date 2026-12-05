@@ -629,22 +629,22 @@ def _linked(link_: Link, mapping_tool: str, where: dict) -> list[dict]:
     """The vocabulary entries for one row: what it names, at each grain."""
     if link_.sentinel == NO_CONDITION:
         how = "absent by flag" if link_.scope == "flag" else "absent by string"
-        return [_sidecar.entry("MONDO", _sidecar.ABSENT, mapping_tool, method=how, **where)]
+        return [_sidecar.entry("mondo", _sidecar.ABSENT, mapping_tool, method=how, **where)]
     if link_.sentinel == AT_RISK:
         return [_sidecar.entry(
-            "MONDO", _sidecar.UNMAPPED, mapping_tool, method="risk names no condition",
+            "mondo", _sidecar.UNMAPPED, mapping_tool, method="risk names no condition",
             qualifiers=list(link_.qualifiers), **where,
         )]
     confidence = min(1.0, max(0.0, link_.score)) if link_.method else None
     if not link_.mondo:
         return [_sidecar.entry(
-            "MONDO", _sidecar.UNMAPPED, mapping_tool, method=link_.method or "not read",
+            "mondo", _sidecar.UNMAPPED, mapping_tool, method=link_.method or "not read",
             confidence=confidence, qualifiers=list(link_.qualifiers), **where,
         )]
     # A condition MONDO lacks: MONDO and ONVOC name the node it falls under, and say so.
     term = extension_of(link_.head or link_.text) if "extension" in link_.method else None
     out = [_sidecar.entry(
-        "MONDO", _sidecar.MAPPED, mapping_tool, value=link_.mondo, label=link_.label,
+        "mondo", _sidecar.MAPPED, mapping_tool, value=link_.mondo, label=link_.label,
         method=link_.method, confidence=confidence, rollup=True if term else None,
         qualifiers=list(link_.qualifiers), **where,
     )]
@@ -656,7 +656,7 @@ def _linked(link_: Link, mapping_tool: str, where: dict) -> list[dict]:
         ))
     if link_.onvoc_id:
         out.append(_sidecar.entry(
-            "ONVOC", _sidecar.MAPPED, mapping_tool, value=link_.onvoc_id, label=link_.onvoc,
+            "onvoc", _sidecar.MAPPED, mapping_tool, value=link_.onvoc_id, label=link_.onvoc,
             method=f"MONDO {link_.mondo} by {link_.onvoc_via}",
             rollup=True if term or link_.onvoc_via in _BROADER else None,
             qualifiers=list(link_.qualifiers), **where,

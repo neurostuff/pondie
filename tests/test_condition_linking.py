@@ -205,7 +205,7 @@ def test_a_condition_mondo_lacks_is_written_at_both_grains() -> None:
     row = mc.Link(study="s", group="g", text="aMCI in 3 participants", head="aMCI",
                   mondo="MONDO:0002039", label="cognitive disorder", method="extension", score=1.0)
     written = [(e["vocabulary"], e.get("value"), e.get("rollup")) for e in mc.entries(row, "tool")]
-    assert written == [("MONDO", "MONDO:0002039", True),
+    assert written == [("mondo", "MONDO:0002039", True),
                        ("condition_extension", "mild_cognitive_impairment", None)]
 
 
