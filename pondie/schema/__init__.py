@@ -37,7 +37,9 @@ def _root() -> Path:
         if override
         else Path(__file__).resolve().parents[2] / "study_schema"
     )
-    if not (candidate / "src" / "study_schema" / "linkml" / "neuroimaging-study-storage.yaml").is_file():
+    linkml = candidate / "src" / "study_schema" / "linkml"
+    # study-schema 0.3 renamed the storage schema to the one study record.
+    if not any((linkml / name).is_file() for name in ("neuroimaging-study.yaml", "neuroimaging-study-storage.yaml")):
         remedy = (
             "point PONDIE_SCHEMA_DIR at a study-schema checkout"
             if override
