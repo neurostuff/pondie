@@ -1,15 +1,16 @@
 # pondie
 
-Extract a queryable record of what a neuroimaging paper reports, normalize its wording onto
-shared values, and select the subset a meta-analysis should pool.
-
-Three packages, and the boundary between them is a contract rather than a convention.
+Extract a queryable record of what a neuroimaging paper reports.
 
 ```
 pondie.extraction      papers -> validated records, one stage at a time
-pondie.normalization   a record's own wording -> shared values, one module per field
-pondie.query           records -> what a meta-analysis should pool, and what it dropped
+pondie.benchmark       how much of a paper an extraction got right
 ```
+
+Normalizing a record's wording onto values shared across papers, and selecting the subset a
+meta-analysis should pool, are [neurostuff/atlas-workflow](https://github.com/neurostuff/atlas-workflow)'s
+`normalization` and `query`. They read pondie's records through `pondie.formats` and
+`pondie.schema`, so pondie stays about one paper at a time.
 
 ## The contracts
 
@@ -23,17 +24,19 @@ The record's own shape is **not** among them. That is the LinkML schema under
 pydantic would be a second source of truth that drifts.
 
 Every line that *reads* that schema is here, under `pondie.schema`: `reader` (classes,
-slots, ranges, values), `authoring` (the subsets and markers the storage schema declares),
-`generate` (the extraction schema, projected from the storage schema) and `checks` (what has
-to hold for the two to agree). Records are read through `pondie.formats.values.value_of`,
+slots, ranges, values), `authoring` (the subsets and markers the schema declares),
+`working` (the wrapped schema pondie's stages extract into, projected at run time from the
+record schema) and `sidecar` (converting between a record with its
+`evidence` sidecar and that wrapped form, at every file boundary). Records are read through `pondie.formats.values.value_of`,
 which takes the wrapper and the declared shape from the schema — hand-rolling that unwrap
 conflates absent, `not_reported` and reported-empty, and each conflation is a silent wrong
 answer.
 
-Some slots the schema declares are filled by code rather than asked of a model. Storage marks
-them `deterministic` and the projection drops them, so the ones filled on the *extraction*
-side are declared back in `extraction-deviations.yaml`: `Analysis.mirror_of` and
-`Group.is_healthy` (derived from `medical_condition`, so the two cannot disagree).
+Some slots the schema declares are filled by code rather than asked of a model. The schema
+marks them `deterministic` and the projection drops them, except three the wrapped view keeps
+(`reader.PONDIE_FILLS`): `Analysis.mirror_of`, which pondie rebuilds, and `Group.is_healthy`
+(derived from `medical_condition`, so the two cannot disagree) and
+`Group.other_characteristics`, which atlas-workflow fills when it normalizes a record.
 
 A record carries no bibliographic fact. Language, publication types and identifiers are the
 parse's `bibliography` and header, and a criterion on them joins the record to its parse
@@ -70,7 +73,7 @@ parse, which carries those a paper states in prose as well as those in its table
 |---|---|---|
 | `tables` | no | mints the Table ids analyses reference, from the printed table number rather than the staging flavour's key, and copies `caption` and `footer` as the literal strings they are. Reads the manifest where there is one and the stage-1 parse where there is not — a paper with no manifest used to get no Table at all, and every `Analysis.tables` reference in it dangled |
 | `split` | no | a parse reporting both signs is two contrasts; the half the paper never describes is withheld and rebuilt by arithmetic |
-| `single` | yes | the whole record in one call, shown the stage-1 listing, held to the listing checks and to a dangling-reference check, retried with the faults named, keeping the best attempt. `--structured-outputs` decodes it (and `fill`, `evidence`) under a strict schema generated from the extraction schema; `--recheck-results` asks once more for analyses in Results sentences no analysis cites |
+| `single` | yes | the whole record in one call, shown the stage-1 listing, held to the listing checks and to a dangling-reference check, retried with the faults named, keeping the best attempt. `--structured-outputs` decodes it (and `fill`, `evidence`) under a strict schema generated from the record's wrapped view (`reader.extraction()`); `--recheck-results` asks once more for analyses in Results sentences no analysis cites |
 | `fill` | yes | asks for the slots still open, round after round, until none are — a shape for finishing an entity rather than deciding it exists |
 | `evidence` | yes | a supporting quote for every value that does not already carry one resolving to the text. With `--evidence-format indexed` the earlier stages cite sentence numbers and this stage is usually idle; changes no value a query reads |
 | `build` | no | merge, apply the deterministic fixes in `record/fix/`, resolve quotes to offsets, validate, write the record |
@@ -94,7 +97,7 @@ places. One further call settles analyses whose scope contradicts their regions.
 A stage is a function of `(paper, settings, caller)`, not a subprocess, so it can be called
 from a test with a fake `Caller` and its cost is returned rather than scraped from logging.
 
-The package is seven layers, listed in dependency order — which is also reading order,
+The package is six layers, listed in dependency order — which is also reading order,
 because the import graph is acyclic and each layer only knows the ones above it:
 
 ```
@@ -102,11 +105,9 @@ pondie/paths.py        where the data lives
 pondie/formats/        what a record and its source text are MADE OF: the value wrapper,
                        the text normalization offsets address, the table render, the
                        parse's address space. A second implementation of any is a bug
-pondie/vocabularies/   fetched term lists: ONVOC, MONDO, mined abbreviations
+pondie/vocabularies/   mined abbreviations, and the label folding they share
 pondie/schema/         the LinkML schema, read through LinkML
 pondie/extraction/     papers -> validated records
-pondie/normalization/  a record's own wording -> shared values
-pondie/query/          records -> the subset a meta-analysis should pool
 pondie/benchmark/      how much of a paper an extraction got right
 ```
 
@@ -145,9 +146,9 @@ made to its own earlier claims rather than quietly replacing them.
 | | |
 |---|---|
 | [docs/record-defects.md](docs/record-defects.md) | seven defect classes and what a deterministic fix closes. Errors 3,200 → 1,828 over the corpus. `scripts/audit_records.py` reproduces every number |
-| [docs/meta-analysis-queries.md](docs/meta-analysis-queries.md) | the sixteen published criteria in neurometabench, translated into predicates and scored against the benchmark's own included sets. Where the records cannot answer, where the criteria cannot be written at all, and what the two gates run in series recover of a published map's foci |
-| [docs/task-condition-normalization.md](docs/task-condition-normalization.md) | why neither task names nor condition names should be normalized as flat vocabularies, and what to curate instead |
-| [docs/normalization-pipelines.md](docs/normalization-pipelines.md) | how a field's shape decides its method, including the fourth shape and what rules provably cannot do |
+| [atlas-workflow: docs/normalization/meta-analysis-queries.md](https://github.com/neurostuff/atlas-workflow/blob/main/docs/normalization/meta-analysis-queries.md) | the sixteen published criteria in neurometabench, translated into predicates and scored against the benchmark's own included sets. Where the records cannot answer, where the criteria cannot be written at all, and what the two gates run in series recover of a published map's foci |
+| [atlas-workflow: docs/normalization/task-condition-normalization.md](https://github.com/neurostuff/atlas-workflow/blob/main/docs/normalization/task-condition-normalization.md) | why neither task names nor condition names should be normalized as flat vocabularies, and what to curate instead |
+| [atlas-workflow: docs/normalization/normalization-pipelines.md](https://github.com/neurostuff/atlas-workflow/blob/main/docs/normalization/normalization-pipelines.md) | how a field's shape decides its method, including the fourth shape and what rules provably cannot do |
 
 The finding that governs the others: **the loss channels are search, then the coordinate
 parse, then screening and analysis selection roughly level.** Full-text screening rejects one
@@ -163,7 +164,7 @@ are exact — 7 of 7 studies match the gold set byte for byte, 73 foci of 73.
 ```
 data/corpus/<id>/        the synced paper. An input: fetched, never written by a run
 data/runs/<name>/        one extraction: payloads/, records/, usage.jsonl
-data/vocab/              fetched vocabularies, shared by every run
+data/vocab/              fetched vocabularies, which atlas-workflow's normalizers read
 data/selection/          which papers to run at all
 benchmarks/              gold and reference records — tracked in git, unlike data/
 ```
@@ -171,48 +172,6 @@ benchmarks/              gold and reference records — tracked in git, unlike d
 A run is a directory rather than three trees keyed by study id, because the question asked
 of these files is nearly always "what did this run produce" and the older shape could only
 answer "what does this paper have, from whichever run wrote last".
-
-## Normalization
-
-A field's shape decides its method, and four shapes recur.
-
-| shape | fields | method |
-|---|---|---|
-| closed target | `coordinate_space`, `multiple_comparison_method`, `correction_scope`, `medication_status`, `sex_distribution`, `handedness_distribution`, `modality`, `prespecification` | rules over a fixed answer set |
-| link | `medical_condition` | retrieval against MONDO, then UMLS |
-| cluster | `task` | the corpus clustered against itself |
-| partition | `population_characteristics` | one field holding two kinds of value; the non-selective ones move to `other_characteristics`, which no model is asked to fill |
-
-A fifth thing is deliberately outside the list: `is_healthy` *fills* a slot from a field it
-does not touch, rather than normalizing one, so it exposes `apply` and no `normalize`. It is
-there because measurement said a description could not carry the distinction — asked directly,
-168 of 1,817 records said a cohort was healthy beside a real diagnosis, 132 of them citing the
-paper's own wording.
-
-Two conventions every module shares. **`UNKNOWN` is not `OTHER`**: `OTHER` asserts an answer
-outside the known set, `UNKNOWN` asserts we cannot tell, and they license different downstream
-actions. **Nothing is bucketed silently**: an input no rule matched is reported, so a new
-surface form forces a rule instead of disappearing.
-
-```bash
-python -m pondie.normalization.medication_status     # the report for one field
-```
-
-## Query
-
-```python
-from pondie.query.engine import Selection, select
-
-result = select(Selection(measure_type={"gray_matter_volume"}))
-print(result.funnel())           # where papers were lost, not just how many survived
-studyset = result.to_studyset()  # one analysis per study, ready for NiMARE
-```
-
-`Selection` defaults to what a coordinate meta-analysis usually wants — whole-brain analyses,
-human, primary studies — and every default is overridable, because each is a judgement rather
-than a fact. Excluding `roi` matters: a region-restricted search can only report coordinates
-inside that region, and pooling it with whole-brain analyses inflates convergence exactly
-where studies chose to look.
 
 ## Benchmark
 
@@ -274,15 +233,14 @@ doubly-reviewed set does show is that of 52 disputed cells only **2** are `posit
 
 ```bash
 git clone --recurse-submodules git@github.com:neurostuff/pondie.git
-pip install -e ".[normalize,meta,dev]"
-python -m spacy download en_core_web_sm     # negation scope, for medication_status
+pip install -e ".[dev]"
 pytest
 ```
 
 Most of the suite runs against nothing but the repository. The tests gated on data that is
-not in it skip and say so (run `pytest -rs` for the list): the ONVOC release, and the
-corpus rebuild and table-parse tests, which need synced licensed article text. CI fetches
-MONDO and fails if more tests skip than it expects. The byte-for-byte corpus rebuild check
+not in it skip and say so (run `pytest -rs` for the list): the corpus rebuild and
+table-parse tests, which need synced licensed article text. CI fails if more tests skip than
+it expects. The byte-for-byte corpus rebuild check
 is therefore not run in CI. To lift the corpus gates:
 
 ```bash

@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pondie import paths
 from pondie.extraction.llm import GatewayCaller, load_env
 from pondie.extraction.models import Paper, Settings, StageName
-from pondie.extraction.record.validate import EXTRACTION_SCHEMA, Validator
+from pondie.extraction.record.validate import Validator
 from pondie.extraction.repair import stage
 from pondie.formats import text_index
 from pondie.schema import reader
@@ -35,7 +35,7 @@ def main() -> int:
     (dst / "records").mkdir(parents=True, exist_ok=True)
     if not (dst / "corpus").exists():
         shutil.copytree(src / "corpus", dst / "corpus")
-    sch = reader.load(EXTRACTION_SCHEMA)
+    sch = reader.extraction()
     effort = Settings(payloads=dst, records=dst, model=MODEL).effort_for(StageName.repair)
     caller = GatewayCaller()
 

@@ -314,7 +314,7 @@ def main() -> int:
     if args.run is None:
         ap.error("a run directory is required unless --explain")
 
-    sch = reader.load(schema.EXTRACTION)
+    sch = reader.extraction()
     rows, all_shared, all_verdicts, all_links = [], [], [], []
     for pmid, before_path, after_path in pairs(args.run):
         before = json.loads(before_path.read_text())

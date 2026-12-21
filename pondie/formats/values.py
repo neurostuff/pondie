@@ -1,4 +1,5 @@
-"""The `ExtractedValue` wrapper: what one is, how to read one, how to make one.
+"""The `ExtractedValue` wrapper: what one is, how to read one, how to make one, and where
+its parts live in a record.
 
 Every value a model reads off a paper is wrapped, because a record is not a set of answers
 but a set of *claims with warrant*: the value, where it came from, and the span that supports
@@ -14,10 +15,25 @@ A slot with no value carries the same wrapper without one, and says why it is bl
     {"extraction_status": "not_reported",
      "unreported_reason": "outside_text",
      "evidence": {"status": "not_applicable"}}
+
+A model replies with wrappers, and nothing after decoding keeps one. The record holds the
+value bare in its slot (`None` for a slot not reported), and the entity holding the slot
+keeps the rest of the wrapper under `EVIDENCE`, by slot name:
+
+    {"name": "VBM",
+     "_evidence": {"name": {"extraction_status": "extracted", "value_source": "reported",
+                            "evidence": {"status": "present", "sets": [...]}}}}
+
+Kept beside the value rather than in the record's root list, so an entity moved, dropped or
+reordered takes its evidence with it; paths are computed when the record is written
+(`pondie.schema.sidecar`). `field(owner, key)` reads and writes one slot as the wrapper it
+was; `put` stores a wrapper this way; `pondie.schema.sidecar.own` converts a decoded reply.
 """
 
 from __future__ import annotations
 
+import copy
+from collections.abc import MutableMapping
 from typing import TYPE_CHECKING, Any, Iterator, Literal, Mapping
 
 from pydantic import BaseModel, ConfigDict
@@ -35,7 +51,7 @@ ValueSource = Literal["reported", "generated"]
 #: `not_applicable` belongs to a `not_reported` field only: there is no value to support.
 #: `not_found` is an extracted or generated value with no supporting span -- for a value
 #: read off the paper a defect a reviewer should see, for one code computed (`generated`)
-#: the expected state. Per `EvidenceStatus` in extraction-evidence.yaml.
+#: the expected state. Per `EvidenceStatus` in the record schema's evidence.yaml.
 EvidenceStatus = Literal["present", "not_found", "not_applicable"]
 
 #: `not_reported` is a positive assertion that the paper is silent. It is NOT the same as
@@ -51,6 +67,15 @@ UnreportedReason = Literal["ambiguous", "outside_text", "cited_elsewhere", "unde
 
 #: The key that makes a mapping a wrapper. Structural, so it is checked and not inferred.
 MARKER = "extraction_status"
+
+#: Every key a wrapper may carry. `normalized` is the per-value normalization sidecar.
+WRAPPER_KEYS = frozenset(
+    {"extraction_status", "value", "value_source", "unreported_reason", "evidence", "normalized"}
+)
+
+
+#: Where an entity keeps its slots' evidence entries, by slot name.
+EVIDENCE = "_evidence"
 
 
 class Evidence(BaseModel):
@@ -141,8 +166,181 @@ def settled(node: Any) -> bool:
 
 
 def is_field(node: Any) -> bool:
-    """Whether this node is a wrapper, by the key that defines one."""
+    """Whether this node is a wrapper, or a `Field` view of one, by the key that defines one."""
     return isinstance(node, Mapping) and MARKER in node
+
+
+# ---------------------------------------------------------------------------------------
+# A slot's value and its entry, read and written as one wrapper
+# ---------------------------------------------------------------------------------------
+
+
+def entry(owner: Any, key: str) -> dict[str, Any] | None:
+    """The evidence entry `owner` keeps for its slot `key`, or None."""
+    if not isinstance(owner, Mapping):
+        return None
+    entries = owner.get(EVIDENCE)
+    found = entries.get(key) if isinstance(entries, Mapping) else None
+    return found if isinstance(found, dict) else None
+
+
+class Field(MutableMapping):
+    """One slot and its entry, read and written as the wrapper they were split from.
+
+    `value` is the slot itself; every other key is the entry's. Live: a write lands in the
+    record, and deleting `value` leaves the slot `None`, as a slot not reported is. A view
+    and never a value: it is not JSON, so one stored where a value belongs fails loudly.
+    """
+
+    __slots__ = ("owner", "key")
+
+    def __init__(self, owner: dict[str, Any], key: str) -> None:
+        self.owner = owner
+        self.key = key
+
+    @property
+    def entry(self) -> dict[str, Any]:
+        return self.owner.setdefault(EVIDENCE, {}).setdefault(self.key, {})
+
+    def __getitem__(self, name: str) -> Any:
+        if name == "value":
+            found = self.owner.get(self.key)
+            if found is None:
+                raise KeyError(name)
+            return found
+        return self.entry[name]
+
+    def __setitem__(self, name: str, item: Any) -> None:
+        if name == "value":
+            self.owner[self.key] = item
+        else:
+            self.entry[name] = item
+
+    def __delitem__(self, name: str) -> None:
+        if name == "value":
+            if self.owner.get(self.key) is None:
+                raise KeyError(name)
+            self.owner[self.key] = None
+        else:
+            del self.entry[name]
+
+    def __iter__(self) -> Iterator[str]:
+        keys = list(self.entry)
+        if self.owner.get(self.key) is not None:
+            keys.insert(1 if keys[:1] == [MARKER] else 0, "value")
+        return iter(keys)
+
+    def __len__(self) -> int:
+        return sum(1 for _ in self)
+
+    def __repr__(self) -> str:
+        return f"Field({dict(self)!r})"
+
+    def wrapper(self) -> dict[str, Any]:
+        """A detached copy of the wrapper."""
+        return copy.deepcopy(dict(self))
+
+
+def field(owner: Any, key: str) -> Field | None:
+    """The slot `key` of `owner` as a wrapper, or None when it has no entry."""
+    if entry(owner, key) is None:
+        return None
+    return Field(owner, key)
+
+
+def at(owner: Any, key: str) -> Any:
+    """Slot `key` of `owner` as code reading wrappers saw it: its `Field` when it has an
+    entry, else whatever the slot holds (a bare value, a reference, a nested entity)."""
+    found = field(owner, key)
+    if found is not None:
+        return found
+    return owner.get(key) if isinstance(owner, Mapping) else None
+
+
+def slot_items(owner: Mapping[str, Any]) -> Iterator[tuple[str, Any]]:
+    """`owner.items()` as code reading wrappers saw them: `at` for each slot, the entries
+    themselves left out."""
+    for key in list(owner):
+        if key != EVIDENCE:
+            yield key, at(owner, key)
+
+
+def put(owner: dict[str, Any], key: str, wrapper: Mapping[str, Any]) -> None:
+    """Store `wrapper` in slot `key` of `owner`: the value in the slot, the rest as its entry.
+
+    A copy is stored, so a wrapper (or a `Field` of another slot) can be put in several
+    places. A wrapper with no value leaves the slot `None`; one that has a value keeps it
+    whatever its status says, for `fix.shape.repair_wrappers` to judge.
+    """
+    parts = copy.deepcopy(dict(wrapper))
+    value = parts.pop("value", None)
+    owner.setdefault(EVIDENCE, {})[key] = parts
+    owner[key] = value
+
+
+def place(owner: dict[str, Any], key: str, held: Any) -> None:
+    """Store what `at` returned for some slot as slot `key` of `owner`: a `Field` (or
+    wrapper) with its entry, anything else as it is. The copy of `owner[key] = held`."""
+    if is_field(held):
+        put(owner, key, held)
+    else:
+        detach(owner, key)
+        owner[key] = held
+
+
+def detach(owner: dict[str, Any], key: str) -> dict[str, Any] | None:
+    """Remove and return slot `key`'s entry, leaving its value in place."""
+    entries = owner.get(EVIDENCE)
+    found = entries.pop(key, None) if isinstance(entries, dict) else None
+    if isinstance(entries, dict) and not entries:
+        del owner[EVIDENCE]
+    return found
+
+
+def drop(owner: dict[str, Any], key: str) -> None:
+    """Remove slot `key` of `owner` and its entry."""
+    owner.pop(key, None)
+    entries = owner.get(EVIDENCE)
+    if isinstance(entries, dict):
+        entries.pop(key, None)
+        if not entries:
+            del owner[EVIDENCE]
+
+
+def move(
+    source: dict[str, Any], key: str, target: dict[str, Any], new_key: str | None = None
+) -> None:
+    """Move slot `key`, value and entry, from `source` to `target` (as `new_key`)."""
+    found = entry(source, key)
+    value = source.get(key)
+    drop(source, key)
+    new_key = new_key or key
+    target[new_key] = value
+    if found is not None:
+        target.setdefault(EVIDENCE, {})[new_key] = found
+
+
+def unown(node: Any) -> Any:
+    """A copy of `node` with every slot and its entry joined back into one wrapper."""
+    if isinstance(node, dict):
+        entries = node.get(EVIDENCE) if isinstance(node.get(EVIDENCE), dict) else {}
+        out: dict[str, Any] = {}
+        for key, item in node.items():
+            if key == EVIDENCE:
+                continue
+            if key in entries:
+                out[key] = Field(node, key).wrapper()
+                if "value" in out[key]:
+                    out[key]["value"] = unown(out[key]["value"])
+            else:
+                out[key] = unown(item)
+        for key in entries:
+            if key not in node:
+                out[key] = Field(node, key).wrapper()
+        return out
+    if isinstance(node, list):
+        return [unown(item) for item in node]
+    return node
 
 
 def read(node: Any) -> Any:
@@ -151,13 +349,21 @@ def read(node: Any) -> Any:
 
 
 def iter_fields(node: Any, path: str = "") -> Iterator[tuple[str, dict[str, Any]]]:
-    """Every wrapper in a payload, with the dotted path the builder reports it under."""
+    """Every slot with an entry, as a `Field`, with the dotted path the builder reports it
+    under. A wrapped value is not searched for more: a wrapper holds no wrapper."""
     if isinstance(node, Mapping):
         if MARKER in node:
             yield path, node  # type: ignore[misc]
             return
-        for key, value in node.items():
-            yield from iter_fields(value, f"{path}.{key}" if path else str(key))
+        entries = node.get(EVIDENCE) if isinstance(node.get(EVIDENCE), Mapping) else {}
+        for key, value in list(node.items()):
+            if key == EVIDENCE:
+                continue
+            here = f"{path}.{key}" if path else str(key)
+            if key in entries:
+                yield here, Field(node, key)  # type: ignore[misc]
+            else:
+                yield from iter_fields(value, here)
     elif isinstance(node, list):
         for index, value in enumerate(node):
             yield from iter_fields(value, f"{path}[{index}]")
@@ -297,8 +503,20 @@ __all__ = [
     "ExtractionStatus",
     "MARKER",
     "ValueSource",
+    "EVIDENCE",
+    "Field",
+    "at",
+    "slot_items",
+    "drop",
+    "entry",
+    "field",
     "is_field",
     "iter_fields",
+    "detach",
+    "move",
+    "place",
+    "put",
+    "unown",
     "read",
     "wrap",
     "NOT_REPORTED",

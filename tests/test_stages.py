@@ -17,9 +17,13 @@ from pondie.extraction.models import (
 )
 from pondie.extraction.prompt import render
 from pondie.extraction.stages import table_ids
-from pondie.formats import record_links
+from pondie.formats import record_links, values
 
 from conftest import write_parse
+from jsonschema import Draft202012Validator
+from study_schema import jsonschema as study_jsonschema
+
+from pondie.schema import sidecar
 
 
 class Recorder:
@@ -396,14 +400,21 @@ def test_build_writes_a_record_that_can_be_validated(tmp_path, monkeypatch):
     payloads = tmp_path / "payloads" / paper.study_id
     payloads.mkdir(parents=True)
     (payloads / "satisfy.json").write_text(
-        json.dumps({"study": {"description": "a study"}, "groups": [{"local_id": "g1"}]})
+        json.dumps({"study": {"description": "a study"}, "groups": [{"local_id": "g1", "name": "adults"}]})
     )
     settings = _settings(tmp_path, stages=(StageName.build,))
 
     report = run([paper], settings, Recorder())
     assert report.failures == (), report.papers[0].failed
 
-    record = json.loads((settings.records / "S1.extraction.json").read_text())
+    written = json.loads((settings.records / "S1.extraction.json").read_text())
+    # The file is the study record: values in place, evidence in the root list, and valid
+    # against the published JSON Schema as written.
+    assert isinstance(written["evidence"], list)
+    assert not any(sidecar.is_wrapped(value) for value in written.values())
+    checker = Draft202012Validator(study_jsonschema.load("study-record"))
+    assert [error.message for error in checker.iter_errors(written)] == []
+    record = sidecar.to_working(written)
     # Flat, the shape every consumer and every fixture already reads. The merge-only Build
     # wrapped the body in {"study": ...}, which no reader of a record expects.
     assert record["local_id"] == "S1"
@@ -419,7 +430,7 @@ def test_build_writes_a_record_that_can_be_validated(tmp_path, monkeypatch):
     # Wrapped on the way through: a bare scalar in an ExtractedValue slot is one of the
     # repairs the builder applies, so seeing the wrapper proves both that the payload was
     # merged and that the repair sequence ran over it.
-    assert record["description"]["value"] == "a study"
+    assert values.unown(record)["description"]["value"] == "a study"
     assert [group["local_id"] for group in record["groups"]] == ["g1"]
 
 
@@ -557,7 +568,7 @@ def test_the_withheld_half_is_mirrored_back_into_the_record(tmp_path):
     report = run([paper], settings, Recorder())
     assert report.failures == (), report.papers[0].failed
 
-    record = json.loads((settings.records / "S1.extraction.json").read_text())
+    record = values.unown(sidecar.read(settings.records / "S1.extraction.json"))
     mirrored = [a for a in record["analyses"] if a.get("mirror_of")]
     assert len(mirrored) == 1, "the withheld half is one analysis, rebuilt by arithmetic"
 
@@ -1294,72 +1305,6 @@ def test_a_vacuous_row_beside_a_good_one_is_dropped_without_a_second_call(tmp_pa
     written = json.loads(outcome.produced[0].read_text("utf-8"))
     assert written["required_entities"] == [{"local_id": "g1", "kind": "Group", "label": "patients"}]
     assert any("repaired vacuous_demands" in note for note in outcome.notes), outcome.notes
-
-
-def test_build_fills_the_deterministic_slots(tmp_path):
-    """A derived field nothing writes is not derived.
-
-    `is_healthy` and the rest are `deterministic` in storage, and the modules that fill
-    them existed with no caller -- so the model answered the slot and the derivation that
-    was supposed to overwrite it never ran. `build` runs them now, after the merge and
-    before the record is written.
-    """
-    from pondie import normalization
-
-    record = {
-        "groups": [
-            {
-                "local_id": "grp_a",
-                "age_mean": {"value": 9.0, "extraction_status": "extracted"},
-                "age_unit": {"value": "months", "extraction_status": "extracted"},
-                "medical_condition": {
-                    "value": ["healthy controls"],
-                    "extraction_status": "extracted",
-                },
-                "sex_distribution": [
-                    {"category": {"value": "boys", "extraction_status": "extracted"}}
-                ],
-            }
-        ]
-    }
-    tallies = normalization.apply_derived(record)
-    normalization.apply_normalized(record)
-    group = record["groups"][0]
-
-    assert set(tallies) == set(normalization.DERIVED)
-    assert group["age_unit"]["normalized"][0]["value"] == "months"
-    assert group["sex_distribution"][0]["category"]["normalized"][0]["value"] == "MALE"
-    # "healthy controls" is an assertion of absence, not a condition
-    assert group["is_healthy"]["value"] is True
-
-
-def test_a_model_answer_in_a_deterministic_slot_is_overwritten(tmp_path):
-    """The whole reason these are derived: asked directly, a model answers with the
-    source's wording. 168 of 1,817 groups came back `is_healthy` true beside a real
-    diagnosis."""
-    from pondie import normalization
-
-    record = {
-        "groups": [
-            {
-                "local_id": "grp_a",
-                "medical_condition": {
-                    "value": ["nicotine dependence"],
-                    "extraction_status": "extracted",
-                },
-                "is_healthy": {
-                    "value": True,
-                    "extraction_status": "extracted",
-                    "value_source": "reported",
-                },
-            }
-        ]
-    }
-    tallies = normalization.apply_derived(record)
-
-    assert record["groups"][0]["is_healthy"]["value"] is False
-    assert record["groups"][0]["is_healthy"]["value_source"] == "generated"
-    assert tallies["is_healthy"]["overruled"] == 1
 
 
 def test_a_raising_stage_reports_the_cause_not_just_the_retry_count(tmp_path, monkeypatch):

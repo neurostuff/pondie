@@ -222,7 +222,7 @@ def _walk_record(node: Any, normalized: str, folded: str, path: str, report: War
         _resolve_field(node, normalized, folded, path, report)
         return
     if isinstance(node, dict):
-        for key, value in node.items():
+        for key, value in values.slot_items(node):
             _walk_record(value, normalized, folded, f"{path}.{key}" if path else str(key), report)
         return
     if isinstance(node, list):

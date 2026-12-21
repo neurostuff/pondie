@@ -24,12 +24,15 @@ from pathlib import Path
 
 import pytest
 
+from conftest import wrapped_slot
 from pondie import schema
 from pondie import schema
 from pondie.extraction.record import builder, fix, rules
 from pondie.extraction.record import validate as validate_record
 from pondie.formats import table_parse as tables
+from pondie.formats import values
 from pondie.schema import reader
+from pondie.schema import sidecar
 
 
 #: Fixtures rather than a real record, because the defect being checked is one a
@@ -226,7 +229,7 @@ def _vocabulary_flags(
             "value_source": "generated",
             "evidence": {"status": "not_found"},
         },
-        wrapper,
+        wrapped_slot(validator.schema, wrapper),
         "Study.somewhere",
     )
     return validator.errors, validator.warnings
@@ -872,9 +875,9 @@ def test_a_level_differing_only_in_case_is_repaired_not_reported(extraction_sche
         [_levelled("healthy controls")],
         [("dx", [_cell("t_group", "positive", "Healthy controls")])],
     )
-    fixed = fix.align_cell_levels(record)
+    fixed = fix.align_cell_levels(sidecar.own(record))
     assert len(fixed) == 1 and "'Healthy controls' -> 'healthy controls'" in fixed[0]
-    assert record["analyses"][0]["effect"]["cells"][0]["level"]["value"] == "healthy controls"
+    assert values.unown(record)["analyses"][0]["effect"]["cells"][0]["level"]["value"] == "healthy controls"
     assert _cell_errors(record, extraction_schema) == []
 
 
@@ -950,7 +953,7 @@ def test_the_purpose_vocabulary_is_open(extraction_schema: dict, enums: dict) ->
             "value_source": "reported",
             "evidence": {"status": "not_found"},
         },
-        "ExtractedTablePurpose",
+        wrapped_slot(validator.schema, "ExtractedTablePurpose"),
         "Study.tables[0].purpose",
     )
     assert validator.errors == [], "an open vocabulary must not reject a free-text answer"
@@ -989,7 +992,7 @@ def test_not_reported_is_how_a_silent_source_is_recorded(
     validator = validate_record.Validator(extraction_schema, None, enums)
     validator.check_field(
         {"extraction_status": "not_reported", "evidence": {"status": "not_applicable"}},
-        "ExtractedPrespecification",
+        wrapped_slot(validator.schema, "ExtractedPrespecification"),
         "Study.somewhere",
     )
     assert validator.errors == []

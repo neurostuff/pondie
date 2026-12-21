@@ -23,14 +23,83 @@ from pondie.extraction.record import direction
 from pondie.extraction.record import spans as span_tools
 from pondie.extraction.record import walk
 from pondie.formats import coordinate_parse, parse_keys, record_links, values
-from pondie.normalization import search_volume
-from pondie.normalization.coordinate_space import normalize as normalize_space
 from pondie.schema import reader
 from pondie.schema.reader import Schema
 from study_schema.keys import normalize_name
+from study_schema.spaces import OTHER as OTHER_SPACE, RULES as SPACE_RULES, normalize_space
 from typing import Any
 import json
 import re
+
+
+#: What `InferenceSettings.search_volume` says the search covered, as (value, pattern,
+#: decisive). The first decisive rule that matches wins; otherwise the non-decisive ones
+#: are read together. atlas-workflow's `normalization.search_volume` reads the slot with
+#: these; `rescope_tissue_masks` asks only whether the text names a tissue compartment or
+#: the whole brain. Why, with the measurements: atlas-workflow
+#: docs/normalization/normalization-rationale.md, "search_volume".
+SEARCH_VOLUME_RULES = (
+    # First, and decisive: a volume the scanner never sampled is not a scope the authors
+    # chose. `Twenty axial slices covering the whole brain` is whole-brain, so this asks
+    # for a statement of INCOMPLETENESS rather than for the word "slices".
+    ("PARTIAL",
+     r"not fully covered|did not cover|partial[\s-]?(?:brain|volume|coverage)|"
+     r"anterior third|\d+ of \d+\s+\w*\s*slices|limited (?:coverage|field)",
+     True),
+    # Decisive over COMPARTMENT because a named structure is the more specific claim --
+    # the same reason `gestational_weeks` beats `weeks`. `Nine gray matter regions of
+    # interest defined with WFU PickAtlas` is a region list that happens to say which
+    # tissue, not a tissue compartment.
+    #
+    # The cost, stated because it is real: one `InferenceSettings` can serve several
+    # analyses, so a paper reporting a whole-brain search AND a small-volume correction
+    # writes both into one value and this reads it as REGIONS. That undercounts
+    # COMPARTMENT and WHOLE_BRAIN rather than overcounting them, and it is an argument
+    # for the field being per-analysis.
+    ("REGIONS",
+     r"\bROIs?\b|regions?[\s-]of[\s-]interest|\bVOIs?\b|small[\s-]volume|\ba priori\b|"
+     r"amygdala|hippocamp|striat|insula|prefrontal|\bACC\b|cingulate|\bOFC\b|"
+     r"nucleus accumbens|thalam|\bVTA\b|cerebellum mask|\bspheres?\b|\bseeds?\b|"
+     r"\blobar\b|\blobes?\b|\bnode\b|\d+[\s-]node",
+     True),
+    # A tissue class or a cortical sheet, which is most of the brain and none of it a
+    # region of interest.
+    ("COMPARTMENT",
+     r"gr[ae]y[\s-]?matter|white[\s-]?matter|skeleton|cerebrum and cerebellum|"
+     r"cortical (?:ribbon|surface|volume)|cortical surface vertices|"
+     r"entire cortical|supratentorial|\btissue\b",
+     True),
+    ("WHOLE_BRAIN",
+     r"whole[\s-]?brain|entire brain|full brain|across the brain|brain[\s-]?wide|"
+     r"entire volume|all brain voxels|^\s*brain\s*$",
+     False),
+    ("OTHER", r"\bsearchlight\b|\bvertex[\s-]?wise\b", False),
+)
+_SEARCH_VOLUME = {value: re.compile(pattern, re.I) for value, pattern, _ in SEARCH_VOLUME_RULES}
+
+
+def _tissue_or_whole_brain(text: str) -> bool:
+    """`search_volume` reads COMPARTMENT or WHOLE_BRAIN: no PARTIAL or REGIONS rule fires
+    before COMPARTMENT, or none of the three does and WHOLE_BRAIN matches (an OTHER beside
+    it does not count against it)."""
+    if _SEARCH_VOLUME["PARTIAL"].search(text) or _SEARCH_VOLUME["REGIONS"].search(text):
+        return False
+    return bool(_SEARCH_VOLUME["COMPARTMENT"].search(text) or _SEARCH_VOLUME["WHOLE_BRAIN"].search(text))
+
+
+_OTHER_SPACE_RULE = dict(SPACE_RULES)[OTHER_SPACE]
+
+
+def _stated_space(text: object) -> str | None:
+    """The space a parse point states, or None: blank, both MNI and TAL, or an OTHER no
+    rule named (an unrecognised token, which must not fill the authoritative slot)."""
+    raw = text if isinstance(text, str) else ""
+    if not raw.strip():
+        return None
+    space = normalize_space(raw)
+    if space == OTHER_SPACE and not _OTHER_SPACE_RULE.search(raw):
+        return None
+    return space
 
 
 #: (class, slot) pairs whose value is a conclusion about the record's own structure rather
@@ -71,7 +140,7 @@ def modality_subclasses() -> dict[str, str]:
     arrives with its own subclass already attached. Shared with `repair.guard`, which mints
     acquisitions and owes them the same type the builder derives here.
     """
-    modality_enum = reader.load(schema.EXTRACTION).enums.get("Modality")
+    modality_enum = reader.extraction().enums.get("Modality")
     modality = (modality_enum.permissible_values or {}) if modality_enum else {}
     return {
         name: str(spec["instantiates"][0]).split(":")[-1]
@@ -139,8 +208,10 @@ def derive_acquisition_types(body: dict[str, Any]) -> list[str]:
         #
         # `generated` and `not_found`: the record copied its own field across and read no
         # sentence to do it, which is the pairing `guard._wrap` documents.
-        acquisition["modality_label"] = values.wrap(
-            str(value), source="generated", evidence="not_found"
+        values.put(
+            acquisition,
+            "modality_label",
+            values.wrap(str(value), source="generated", evidence="not_found"),
         )
         filled.append(f"acquisitions[{index}]: modality_label <- {value!r}")
     return filled
@@ -180,8 +251,10 @@ def derive_table_effects(body: dict[str, Any]) -> list[str]:
             continue
         # An analysis cites it, so any other kind contradicts the record rather than
         # describing it -- which is the contradiction `check_table_content` reports.
-        table["purpose"] = values.wrap(
-            "reported_effect", source="generated", evidence="not_found"
+        values.put(
+            table,
+            "purpose",
+            values.wrap("reported_effect", source="generated", evidence="not_found"),
         )
         filled.append(f"tables[{index}].purpose" + (f": was {held!r}" if held else ""))
     return filled
@@ -270,7 +343,7 @@ def derive_coordinate_spaces(
     parsed = parse_keys.load(parse)
     mapping = table_map
 
-    # Read through the same lexicon `coordinate_space.resolve` reads with, rather than
+    # Read through study_schema's space lexicon, as atlas-workflow's `coordinate_space` does, rather than
     # comparing the parser's raw tokens. Stage 1 writes "MNI" for one sentence and "MNI152"
     # for the next, and a set of the raw strings calls two spellings of one space a mixed
     # paper and declines to fill it. A token no rule matches fills nothing: an unrecognised
@@ -280,14 +353,12 @@ def derive_coordinate_spaces(
         local = mapping.get(analysis.get("table_id"))
         if not local:
             continue
-        read = (normalize_space(p.get("space")) for p in analysis.get("points") or [])
-        spaces_by_table.setdefault(local, set()).update(
-            d.value for d in read if d and d.reason != "unmatched"
-        )
+        read = (_stated_space(p.get("space")) for p in analysis.get("points") or [])
+        spaces_by_table.setdefault(local, set()).update(s for s in read if s)
 
     filled: list[str] = []
     for index, analysis in enumerate(body.get("analyses") or []):
-        slot = analysis.get("coordinate_space")
+        slot = values.at(analysis, "coordinate_space")
         if isinstance(slot, Mapping) and slot.get("extraction_status") == "extracted":
             continue
         spaces = set()
@@ -302,7 +373,11 @@ def derive_coordinate_spaces(
         # anyway -- and counted it in `report.downgraded`, which meant that number was
         # dominated by the builder's own output and could not be thresholded on. There is no
         # quote to find for a value read off the table parse, so `not_found` is simply true.
-        analysis["coordinate_space"] = values.wrap(space, source="reported", evidence="not_found")
+        values.put(
+            analysis,
+            "coordinate_space",
+            values.wrap(space, source="reported", evidence="not_found"),
+        )
         filled.append(f"analyses[{index}] -> {space}")
     return filled
 
@@ -339,7 +414,7 @@ def fill_directions(body: dict[str, Any]) -> list[str]:
         for cell in (analysis.get("effect") or {}).get("cells") or []:
             if not isinstance(cell, Mapping):
                 continue
-            node = cell.get("direction")
+            node = values.at(cell, "direction")
             current = values.read(node)
             if current not in (None, "", "absent"):
                 continue
@@ -353,7 +428,9 @@ def fill_directions(body: dict[str, Any]) -> list[str]:
             derived = direction.direction_of(level, contrast)
             if derived is None:
                 continue
-            cell["direction"] = values.wrap(derived, source="generated", evidence="not_found")
+            values.put(
+                cell, "direction", values.wrap(derived, source="generated", evidence="not_found")
+            )
             filled.append(
                 f"{values.read(analysis.get('local_id'))}: "
                 f"{level or '(unnamed level)'} -> {derived}"
@@ -752,19 +829,21 @@ def rescope_tissue_masks(body: dict[str, Any]) -> list[str]:
         for target in targets:
             held = str(values.read(target.get("search_volume")) or "")
             if held:
-                # `search_volume.normalize` is what reads this slot everywhere else; an
+                # `SEARCH_VOLUME_RULES` is what reads this slot everywhere else; an
                 # "amygdala mask" is REGIONS there, not the tissue modelled.
-                if search_volume.normalize(held).value not in (
-                    search_volume.COMPARTMENT, search_volume.WHOLE_BRAIN
-                ):
+                if not _tissue_or_whole_brain(held):
                     return False  # it says something else; the mask would go unrecorded
                 continue
             if any(not masked_only(a) for a in users.get(target.get("local_id"), [])):
                 return False
             writes.append(target)
         for target in writes:
-            target["search_volume"] = values.wrap(
-                ", ".join(masks[n] for n in named), source="generated", evidence="not_found"
+            values.put(
+                target,
+                "search_volume",
+                values.wrap(
+                    ", ".join(masks[n] for n in named), source="generated", evidence="not_found"
+                ),
             )
         return True
 
@@ -782,7 +861,11 @@ def rescope_tissue_masks(body: dict[str, Any]) -> list[str]:
             continue
         if values.read(entity.get(scope_slot)) != "roi" or not keep_mask(targets, named):
             continue
-        entity[scope_slot] = values.wrap("whole_brain", source="generated", evidence="not_found")
+        values.put(
+            entity,
+            scope_slot,
+            values.wrap("whole_brain", source="generated", evidence="not_found"),
+        )
         entity[region_slot] = []
         fixed.append(
             f"{entity.get('local_id')}.{scope_slot}: roi over {[masks[n] for n in named]} "

@@ -10,7 +10,7 @@ python scripts/audit_records.py --records '<records>/*/*.extraction.json'
 
 A second list, found the other way round -- by running published meta-analysis criteria
 over these records and reading the papers the query lost -- is in
-[docs/meta-analysis-queries.md](meta-analysis-queries.md#what-the-records-got-wrong). It
+[atlas-workflow docs/normalization/meta-analysis-queries.md](https://github.com/neurostuff/atlas-workflow/blob/main/docs/normalization/meta-analysis-queries.md#what-the-records-got-wrong). It
 covers what a query cannot read (2,164 cells naming a level no term declares, 2,000 levels
 reaching no entity), what the schema has no slot for (which group is the comparison, which
 way a measure points), and which of the two a given failure is.

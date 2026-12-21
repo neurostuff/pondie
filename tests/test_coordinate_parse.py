@@ -511,26 +511,6 @@ def test_the_id_map_follows_a_stage1_record_to_its_parse_ids(corpus, tmp_path):
     assert found["unmapped"] == {"tbl0009#1": "not a key of the stage-1 document"}
 
 
-def test_select_joins_a_record_on_the_parse_key(corpus, tmp_path, monkeypatch):
-    from pondie import paths
-    from pondie.query.engine import Selection, select
-
-    parse = corpus / STUDY / "parse" / "coordinate_parse.json"
-    monkeypatch.setattr(paths, "coordinate_parse", lambda study, corpus=None: parse)
-    record = {"analyses": [{
-        "local_id": "a1",
-        "name": _field("PO > NO"),
-        "coordinate_space": _field("MNI"),
-        "spatial_scope": _field("whole_brain"),
-    }], "coordinate_sets": [{"local_id": PO_NO, "analyses": ["a1"]}]}
-    written = tmp_path / f"{STUDY}.extraction.json"
-    written.write_text(json.dumps(record))
-    outcome = select(Selection(records=(str(written),)))
-    assert outcome.rows, dict(outcome.lost)
-    expected = next(a for a in _raw(corpus)["analyses"] if a["key"] == PO_NO)
-    assert outcome.rows[0]["points"] == [p["coordinates"] for p in expected["points"]]
-
-
 def test_the_four_mirrored_roi_centres_are_anchors_not_results(corpus):
     by_name = {}
     for entry in TableParse.load(Paper(study_id=STUDY, root=corpus).parse).document["analyses"]:
@@ -539,37 +519,6 @@ def test_the_four_mirrored_roi_centres_are_anchors_not_results(corpus):
     assert by_name == {
         name: ("anchor", "roi") for name in ("PO > Sil", "NO > Sil", "PC > Sil", "NC > Sil")
     }
-
-
-def test_one_unreadable_parse_drops_its_study_and_the_others_continue(corpus, tmp_path, monkeypatch):
-    from pondie import paths
-    from pondie.query.engine import Selection, select
-
-    broken = tmp_path / "BAD" / "parse"
-    broken.mkdir(parents=True)
-    raw = _raw(corpus)
-    raw["analyses"][0]["points"] = "not a list"
-    (broken / "coordinate_parse.json").write_text(json.dumps(raw))
-    good = corpus / STUDY / "parse" / "coordinate_parse.json"
-    monkeypatch.setattr(
-        paths,
-        "coordinate_parse",
-        lambda study, corpus=None: good if study == STUDY else broken / "coordinate_parse.json",
-    )
-    record = {"analyses": [{
-        "local_id": "a1",
-        "name": _field("PO > NO"),
-        "coordinate_space": _field("MNI"),
-        "spatial_scope": _field("whole_brain"),
-    }], "coordinate_sets": [{"local_id": PO_NO, "analyses": ["a1"]}]}
-    paths_written = []
-    for study in ("BAD", STUDY):  # the broken one sorts first
-        path = tmp_path / f"{study}.extraction.json"
-        path.write_text(json.dumps(record))
-        paths_written.append(str(path))
-    outcome = select(Selection(records=tuple(paths_written)))
-    assert outcome.lost["parse unreadable"] == 1
-    assert [r["study"] for r in outcome.rows] == [STUDY], dict(outcome.lost)
 
 
 def test_a_repair_prompt_names_a_parse_keyed_analysis_by_table_alone():

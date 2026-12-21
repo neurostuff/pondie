@@ -43,6 +43,7 @@ from pondie.extraction.evidence import cited
 from pondie.extraction.prompt import preprocess, render, reply_schema, worked
 from pondie.formats import coordinate_parse, table_parse, text_index, values
 from pondie.schema import reader
+from pondie.schema import sidecar
 
 log = logging.getLogger("pondie")
 
@@ -152,7 +153,7 @@ class _Base:
     def _write(self, paper: Paper, settings: Settings, payload: dict) -> Path:
         out = self.produces(paper, settings)
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(json.dumps(payload, indent=1, ensure_ascii=False) + "\n")
+        out.write_text(json.dumps(values.unown(payload), indent=1, ensure_ascii=False) + "\n")
         return out
 
 
@@ -165,10 +166,12 @@ def prompt_digest() -> str:
     sources = [
         Path(render.__file__),
         Path(worked.__file__),
-        schema.ROOT / "extraction-readme.md",
-        schema.ROOT / "representing-models.md",
-        schema.LINKML / "extraction-deviations.yaml",
-        *sorted((schema.LINKML / "neuroimaging-study-extraction").glob("*.yaml")),
+        schema.GUIDES / "extraction-readme.md",
+        schema.GUIDES / "representing-models.md",
+        # The record, whose descriptions are the instructions, and the reader that says
+        # which of its slots a reply wraps.
+        *sorted(schema.LINKML.rglob("*.yaml")),
+        Path(reader.__file__),
     ]
     return pipeline.digest_of(
         {
@@ -177,6 +180,11 @@ def prompt_digest() -> str:
             if path.is_file()
         }
     )
+
+
+def _payload(path: Path) -> dict:
+    """A payload file, its wrappers split if it was written before they were."""
+    return sidecar.own(json.loads(path.read_text(encoding="utf-8")))
 
 
 def _manifest_value(text: str | None) -> dict:
@@ -288,7 +296,7 @@ class Tables(_Base):
         return StageOutcome(
             stage=self.name,
             study_id=paper.study_id,
-            produced=(self._write(paper, settings, {"tables": tables}),),
+            produced=(self._write(paper, settings, sidecar.own({"tables": tables})),),
             notes=(note,),
         )
 
@@ -529,22 +537,20 @@ class _ModelPass(_Base):
         judged = copy.deepcopy(payload)
         tables = Tables().produces(paper, settings)
         if tables.is_file():
-            judged.setdefault("tables", json.loads(tables.read_text("utf-8")).get("tables") or [])
+            judged.setdefault("tables", _payload(tables).get("tables") or [])
         parse = paper.parse if paper.parse.is_file() else None
         # Only once `tables` has run, as the merged repairs expect: before it the table a
         # reference names may yet be declared.
         table_map = table_ids(paper) if tables.is_file() else None
         try:
-            for stages, schema_path in (
-                (self.repair_stage, schema.STORAGE),
-                (fix.AT_MERGE, render.EXTRACTION_SCHEMA),
+            for stages, sch in (
+                (self.repair_stage, reader.load(schema.STORAGE)),
+                (fix.AT_MERGE, reader.extraction()),
             ):
                 if stages:
                     fix.apply_all(
                         judged,
-                        fix.Context(
-                            schema=reader.load(schema_path), parse=parse, table_map=table_map
-                        ),
+                        fix.Context(schema=sch, parse=parse, table_map=table_map),
                         stage=stages,
                     )
         except Exception:  # noqa: BLE001 -- a repair that cannot run here judges nothing
@@ -622,7 +628,7 @@ def _missing_ids(payload: Mapping[str, Any], existing: Collection[str]) -> list[
     body |= dict(payload.get("study") or {})
     body["tables"] = [{"local_id": i} for i in existing]
     found: dict[str, None] = {}
-    for problem in check_local_ids(body, reader.load(render.EXTRACTION_SCHEMA)):
+    for problem in check_local_ids(body, reader.extraction()):
         hit = _UNKNOWN.search(problem)
         if hit:
             found.setdefault(hit.group(1))
@@ -796,7 +802,9 @@ class Single(_ModelPass):
             self.name.value,
             len(declared),
         )
-        shown = json.dumps(payload.get("analyses") or [], ensure_ascii=False)[:60_000]
+        shown = json.dumps(values.unown(payload.get("analyses") or []), ensure_ascii=False)[
+            :60_000
+        ]
         context = (
             render.requirements_block({"required_entities": declared})
             + "\n\n## The analyses that reference them (already extracted; do not re-emit)\n\n"
@@ -975,7 +983,7 @@ class Fill(_Base):
         if not targets:
             return self._skip(paper, "no payloads to fill")
 
-        sch = reader.load(render.EXTRACTION_SCHEMA)
+        sch = reader.extraction()
         text = _paper_text(paper, settings)
         indexed = _evidence_form(settings) == "indexed"
         instructions = slots.SYSTEM + (slots.CITE_RULE if indexed else "")
@@ -984,7 +992,7 @@ class Fill(_Base):
         opened = closed = 0
 
         for target in targets:
-            payload = json.loads(target.read_text(encoding="utf-8"))
+            payload = _payload(target)
             first = len(slots.unsettled(payload, sch))
             opened += first
             for round_number in range(1, settings.fill_rounds + 1):
@@ -1047,7 +1055,8 @@ class Fill(_Base):
                     stage=_fix.AFTER_FILL,
                 )
                 target.write_text(
-                    json.dumps(payload, indent=1, ensure_ascii=False) + "\n", encoding="utf-8"
+                    json.dumps(values.unown(payload), indent=1, ensure_ascii=False) + "\n",
+                    encoding="utf-8",
                 )
                 if not (filled or reasoned):
                     # The round settled nothing, so the next one asks the same model the
@@ -1153,7 +1162,7 @@ class Evidence(_Base):
         totals = EvidenceCounts()
 
         for target in targets:
-            payload = json.loads(target.read_text(encoding="utf-8"))
+            payload = _payload(target)
             # Try finding a unique quote first.
             # If the value only occurs once in the paper,
             # then that's likely the evidence for that value.
@@ -1227,7 +1236,8 @@ class Evidence(_Base):
                 payload, quotes, literal=frozenset(literal), kept=frozenset(kept), starts=starts
             )
             target.write_text(
-                json.dumps(payload, indent=1, ensure_ascii=False) + "\n", encoding="utf-8"
+                json.dumps(values.unown(payload), indent=1, ensure_ascii=False) + "\n",
+                encoding="utf-8",
             )
 
         self._marker(paper, settings).write_text("", encoding="utf-8")
@@ -1278,30 +1288,13 @@ class Build(_Base):
             parse=paper.parse if paper.parse.is_file() else None,
             table_map=table_ids(paper),
         )
-        # The deterministic slots, after the merge and before the record is written: each
-        # is code's answer and overwrites whatever the model said, so the two cannot
-        # disagree. Storage marks them `deterministic` and nothing ran them until now.
-        from pondie import normalization
-
-        derived = normalization.apply_derived(record)
-        # The third pass, after the value and its evidence: each field's normalizers write
-        # their reading into its `normalized` sidecar, beside the source's wording.
-        normalized = normalization.apply_normalized(record)
-
         out = self.produces(paper, settings)
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(json.dumps(record, indent=1, ensure_ascii=False) + "\n")
+        sidecar.write(out, record)
 
-        filled = ", ".join(
-            f"{name}={tally.get('set', tally.get('moved', 0))}"
-            for name, tally in derived.items()
-            if tally.get("set") or tally.get("moved")
-        )
-        read = ", ".join(f"{name}={tally['set']}" for name, tally in normalized.items()
-                         if tally.get("set"))
-        notes = [f"derived: {filled or 'nothing to fill'}",
-                 f"normalized: {read or 'nothing to read'}"]
-        notes.append(f"repairs: {', '.join(report.repair_log.fired()) or 'none fired'}")
+        # Normalizing across papers (is_healthy, other_characteristics, the `normalized`
+        # entries) is atlas-workflow's `normalize`, run over the written records.
+        notes = [f"repairs: {', '.join(report.repair_log.fired()) or 'none fired'}"]
         if report.warrant.unresolved:
             notes.append(
                 f"{len(report.warrant.unresolved)} quote(s) did not resolve, leaving "
@@ -1329,7 +1322,7 @@ class Build(_Base):
 
         try:
             validator = validate.Validator(
-                reader.load(schema.EXTRACTION),
+                reader.extraction(),
                 paper.text.read_text(encoding="utf-8", errors="replace"),
             )
             validator.check_record(record)
@@ -1364,7 +1357,6 @@ class Repair(_Base):
             return self._skip(paper)
 
         from pondie.extraction import repair as repair_pass
-        from pondie.extraction.record.validate import EXTRACTION_SCHEMA
         from pondie.schema import reader
 
         record_path = settings.records / f"{paper.study_id}.extraction.json"
@@ -1374,7 +1366,7 @@ class Repair(_Base):
                 study_id=paper.study_id,
                 reason="no record to repair; build did not produce one",
             )
-        record = json.loads(record_path.read_text())
+        record = sidecar.read(record_path)
         kept = settings.records.parent / "unrepaired" / f"{paper.study_id}.extraction.json"
         if not kept.is_file():
             kept.parent.mkdir(parents=True, exist_ok=True)
@@ -1401,7 +1393,7 @@ class Repair(_Base):
         report = repair_pass.run(
             record,
             text,
-            reader.load(EXTRACTION_SCHEMA),
+            reader.extraction(),
             study_id=paper.study_id,
             proposer=proposer,
             caller=caller if settings.adjudicate else None,
@@ -1410,7 +1402,7 @@ class Repair(_Base):
             iterations=settings.repair_iterations,
             effort=settings.effort_for(self.name),
         )
-        record_path.write_text(json.dumps(record, indent=1, ensure_ascii=False) + "\n")
+        sidecar.write(record_path, record)
         out = self.produces(paper, settings)
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(

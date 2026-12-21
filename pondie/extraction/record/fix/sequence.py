@@ -498,12 +498,19 @@ def apply_all(
     if broken:
         raise ValueError("; ".join(broken))
     wanted = ({stage} if isinstance(stage, str) else set(stage)) if stage is not None else None
+    from pondie.schema import sidecar
+
     log = RepairLog()
+    sidecar.own(body)
     for repair in sequence:
         if wanted is not None and repair.stage not in wanted:
             continue
         before = walk.dangling(body, ctx.schema)
         log.record(repair.name, list(repair.apply(body, ctx)))
+        # A shape repair can leave a wrapper where a wrapped slot is (an entity's wrapper
+        # keys stripped, a misnested slot lifted): split it, so the next repair reads it
+        # as every other.
+        sidecar.own(body)
         # A repair that breaks a reference is otherwise seen far downstream, as a fault the
         # record appears to have been born with.
         new = walk.dangling(body, ctx.schema) - before

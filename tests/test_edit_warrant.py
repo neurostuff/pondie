@@ -16,6 +16,8 @@ from __future__ import annotations
 from pondie import schema
 from pondie.extraction.record import fix
 from pondie.extraction.repair import guard as edit
+from pondie.formats import values
+from pondie.schema import sidecar
 
 PAPER = (
     "Participants were 12 opioid-dependent patients (mean age = 44.5 years, "
@@ -45,10 +47,10 @@ def test_re_proposing_the_same_value_is_not_an_edit(extraction_schema):
     record already holds. Rewriting it can only lose what warranted it."""
     entity = {"local_id": "grp_a", "age_mean": cited(44.5, "mean age = 44.5 years")}
     log = edit.apply(
-        extraction_schema, {"groups": [entity]}, "Group", entity, {"age_mean": 44.5}, PAPER
+        extraction_schema, sidecar.own({"groups": [entity]}), "Group", entity, {"age_mean": 44.5}, PAPER
     )
-    assert entity["age_mean"]["evidence"]["status"] == "present"
-    assert entity["age_mean"]["value_source"] == "reported"
+    assert values.at(entity, "age_mean")["evidence"]["status"] == "present"
+    assert values.at(entity, "age_mean")["value_source"] == "reported"
     assert not log.written, "a no-op was recorded as a write"
     assert any("already recorded" in r.why for r in log.refused)
 
@@ -57,8 +59,8 @@ def test_an_edit_the_old_span_still_warrants_inherits_it(extraction_schema):
     """`refuses_losing_the_warrant` lets this through *because* the span still contains the
     value. Dropping the span afterwards makes the guard's certification meaningless."""
     entity = {"local_id": "grp_a", "age_mean": cited(44.0, "mean age = 44.5 years")}
-    edit.apply(extraction_schema, {"groups": [entity]}, "Group", entity, {"age_mean": 44.5}, PAPER)
-    node = entity["age_mean"]
+    edit.apply(extraction_schema, sidecar.own({"groups": [entity]}), "Group", entity, {"age_mean": 44.5}, PAPER)
+    node = values.at(entity, "age_mean")
     assert node["value"] == 44.5
     assert node["evidence"]["status"] == "present", "the warrant was thrown away"
     assert node["evidence"]["sets"][0]["spans"][0]["text"] == "mean age = 44.5 years"
@@ -69,8 +71,8 @@ def test_a_value_no_span_supports_is_still_honestly_ungrounded(extraction_schema
     """The inheritance must not manufacture a warrant. A value the old span does not
     contain gets what it earns: `not_found`, and `generated` rather than `reported`."""
     entity = {"local_id": "grp_a", "age_mean": cited(44.5, "mean age = 44.5 years")}
-    edit.apply(extraction_schema, {"groups": [entity]}, "Group", entity, {"age_mean": 61.2}, PAPER)
-    node = entity["age_mean"]
+    edit.apply(extraction_schema, sidecar.own({"groups": [entity]}), "Group", entity, {"age_mean": 61.2}, PAPER)
+    node = values.at(entity, "age_mean")
     if node["value"] == 61.2:  # a guard may refuse it outright, which is fine
         assert node["evidence"]["status"] == "not_found"
         assert node["value_source"] == "generated"
@@ -80,9 +82,9 @@ def test_an_absent_field_is_still_filled(extraction_schema):
     """The counterweight: none of this may turn repair into a pass that writes nothing."""
     entity = {"local_id": "grp_a"}
     log = edit.apply(
-        extraction_schema, {"groups": [entity]}, "Group", entity, {"age_mean": 44.5}, PAPER
+        extraction_schema, sidecar.own({"groups": [entity]}), "Group", entity, {"age_mean": 44.5}, PAPER
     )
-    assert entity["age_mean"]["value"] == 44.5
+    assert values.at(entity, "age_mean")["value"] == 44.5
     assert log.written
 
 
@@ -100,13 +102,13 @@ def test_a_one_element_list_is_still_a_list(extraction_schema):
     }
     log = edit.apply(
         extraction_schema,
-        {"groups": [entity]},
+        sidecar.own({"groups": [entity]}),
         "Group",
         entity,
         {"medical_condition": "heroin dependence"},
         PAPER,
     )
-    assert entity["medical_condition"]["value"] == ["DSM-IV heroin dependence"]
+    assert values.at(entity, "medical_condition")["value"] == ["DSM-IV heroin dependence"]
     assert not log.written
 
 
@@ -118,13 +120,13 @@ def test_a_list_slot_is_written_as_a_list(extraction_schema):
     entity = {"local_id": "grp_a"}
     edit.apply(
         extraction_schema,
-        {"groups": [entity]},
+        sidecar.own({"groups": [entity]}),
         "Group",
         entity,
         {"medications": "methadone"},
         PAPER + " All were maintained on methadone.",
     )
-    assert entity["medications"]["value"] == ["methadone"]
+    assert values.at(entity, "medications")["value"] == ["methadone"]
 
 
 def test_a_digit_inside_a_number_is_not_a_warrant(extraction_schema):
@@ -136,9 +138,9 @@ def test_a_digit_inside_a_number_is_not_a_warrant(extraction_schema):
         "acquired_count": cited(12, "consisted of 12 opioid-dependent patients"),
     }
     edit.apply(
-        extraction_schema, {"groups": [entity]}, "Group", entity, {"acquired_count": 1}, PAPER
+        extraction_schema, sidecar.own({"groups": [entity]}), "Group", entity, {"acquired_count": 1}, PAPER
     )
-    node = entity["acquired_count"]
+    node = values.at(entity, "acquired_count")
     if node["value"] == 1:
         assert node["evidence"]["status"] == "not_found", "a digit substring bought a span"
 
@@ -151,14 +153,14 @@ def test_extending_a_grounded_list_is_allowed(extraction_schema):
     entity = {"local_id": "prp", "software": cited(["SPM2"], "Analysis used SPM2 and FSL.")}
     edit.apply(
         extraction_schema,
-        {"preprocessings": [entity]},
+        sidecar.own({"preprocessings": [entity]}),
         "Preprocessing",
         entity,
         {"software": ["SPM2", "FSL"]},
         text,
     )
-    assert entity["software"]["value"] == ["SPM2", "FSL"]
-    assert entity["software"]["evidence"]["status"] == "present"
+    assert values.at(entity, "software")["value"] == ["SPM2", "FSL"]
+    assert values.at(entity, "software")["evidence"]["status"] == "present"
 
 
 def test_shortening_a_list_is_refused_whatever_shape_it_arrives_in(extraction_schema):
@@ -171,13 +173,13 @@ def test_shortening_a_list_is_refused_whatever_shape_it_arrives_in(extraction_sc
     }
     log = edit.apply(
         extraction_schema,
-        {"preprocessings": [entity]},
+        sidecar.own({"preprocessings": [entity]}),
         "Preprocessing",
         entity,
         {"software": ["SPM2"]},
         "Analysis used SPM2 and FSL.",
     )
-    assert entity["software"]["value"] == ["SPM2", "FSL"]
+    assert values.at(entity, "software")["value"] == ["SPM2", "FSL"]
     assert any("drops values" in r.why for r in log.refused)
 
 
@@ -207,7 +209,7 @@ def test_a_minted_entity_does_not_stringify_its_nested_slots(extraction_schema):
         PAPER,
     )
     assert entity is not None, why
-    assert "conditions" not in entity or isinstance(entity["conditions"], list)
+    assert "conditions" not in entity or isinstance(values.at(entity, "conditions"), list)
 
 
 def test_a_cited_quote_grounds_a_value_too_short_to_search_for(extraction_schema):
@@ -220,7 +222,7 @@ def test_a_cited_quote_grounds_a_value_too_short_to_search_for(extraction_schema
     entity = {"local_id": "grp_a"}
     edit.apply(
         extraction_schema,
-        {"groups": [entity]},
+        sidecar.own({"groups": [entity]}),
         "Group",
         entity,
         {
@@ -229,7 +231,7 @@ def test_a_cited_quote_grounds_a_value_too_short_to_search_for(extraction_schema
         },
         text,
     )
-    node = entity["acquired_count"]
+    node = values.at(entity, "acquired_count")
     assert node["value"] == 12
     assert node["evidence"]["status"] == "present", "the cited sentence was not used"
 

@@ -51,7 +51,6 @@ from pondie.schema.reader import Schema
 
 #: The schema is a submodule of this repository, not the parent directory this
 #: module used to sit in.
-EXTRACTION_SCHEMA = schema.EXTRACTION
 #: Rules are read from storage: `gen_extraction_schema.py` drops `rules` on the way
 #: to extraction, so this is the only statement of them.
 STORAGE_SCHEMA = schema.STORAGE
@@ -101,6 +100,12 @@ _SCALAR_TYPES: dict[str, tuple[type, ...]] = {
 #: `interaction` and `moderation` are the words papers use for one, and `×` is how a
 #: term name spells it. `-by-` is a crossing in "group-by-stage" and a reduplication
 #: in "voxel-by-voxel", so it counts only when the words it joins differ.
+def _own_range(slot: SlotDefinition) -> str | None:
+    """The slot's own range, or None for an `any_of` slot: `SchemaView` reports the schema's
+    `default_range` on one, and "string" there would read the vocabulary as free text."""
+    return None if slot.any_of else slot.range
+
+
 class Validator:
     def __init__(
         self,
@@ -230,15 +235,15 @@ class Validator:
             return
 
         for key in node:
-            if key not in attributes:
+            if key not in attributes and key != values.EVIDENCE:
                 self.error(path, f"attribute {key!r} is not declared on {class_name}")
 
         for name, attribute in attributes.items():
-            if attribute.required and node.get(name) is None:
+            if attribute.required and values.at(node, name) is None:
                 state = "null" if name in node else "missing"
                 self.error(path, f"required attribute {name!r} is {state} on {class_name}")
 
-        for key, value in node.items():
+        for key, value in values.slot_items(node):
             attribute = attributes.get(key)
             # study_schema serializes an empty optional slot as an explicit null; that is
             # the slot being absent, and a required one was reported above.
@@ -281,7 +286,7 @@ class Validator:
         for keyword, body in conditions.items():
             if keyword == "slot_conditions":
                 if not all(
-                    self.slot_condition_holds(node.get(slot), condition, f"{path}.{slot}")
+                    self.slot_condition_holds(values.at(node, slot), condition, f"{path}.{slot}")
                     for slot, condition in body.items()
                 ):
                     return False
@@ -399,10 +404,7 @@ class Validator:
                 if isinstance(target, str):
                     self.check_instance(item, target, here)
             elif kind == "evidence":
-                target = attribute.range
-                self.check_field(
-                    item, target if isinstance(target, str) else "ExtractedValue", here
-                )
+                self.check_field(item, attribute, here)
 
     def check_native(self, value: Any, attribute: SlotDefinition, path: str) -> None:
         """Type-check a pipeline scalar. Enum ranges are checked by their callers."""
@@ -422,16 +424,18 @@ class Validator:
 
     # -- ExtractedValue fields --------------------------------------------
 
-    def check_field(self, node: Any, class_name: str, path: str) -> None:
-        if not isinstance(node, dict):
+    def check_field(self, node: Any, attribute: SlotDefinition, path: str) -> None:
+        """One wrapper, against the wrapper shape and what its slot's `value` holds."""
+        if not isinstance(node, Mapping):
             self.error(path, f"expected an ExtractedValue object, got {type(node).__name__}")
             return
 
         self.fields += 1
-        attributes = self.schema.attributes(class_name)
+        class_name = self.schema.wrapper_name(attribute) or "ExtractedValue"
+        value_slot = self.schema.value_slot(attribute)
 
         for key in node:
-            if key not in attributes:
+            if key not in values.WRAPPER_KEYS:
                 self.error(path, f"attribute {key!r} is not declared on {class_name}")
 
         status = node.get("extraction_status")
@@ -473,7 +477,7 @@ class Validator:
             if not values.has_value(node):
                 self.error(path, "extracted fields must carry a value")
             else:
-                self.check_value_type(node["value"], class_name, attributes, path)
+                self.check_value_type(node["value"], class_name, value_slot, path)
 
     def check_normalized(self, entries: Any, path: str) -> None:
         """Each sidecar entry against the `Normalization` class the schema declares.
@@ -545,8 +549,8 @@ class Validator:
                 path,
                 # `any_of: [<Enum>, string]` leaves `range` as Any, which names nothing a
                 # reader recognises, so the wrapper's own declaration is not printed there.
-                f"value must be a single {value_slot.range} value, got a {len(value)}-item list"
-                if value_slot.range and value_slot.range != "Any"
+                f"value must be a single {_own_range(value_slot)} value, got a {len(value)}-item list"
+                if _own_range(value_slot) not in {None, "Any"}
                 else f"value must be a single value, got a {len(value)}-item list",
             )
 
@@ -564,9 +568,8 @@ class Validator:
         return None, False
 
     def check_value_type(
-        self, value: Any, class_name: str, attributes: Mapping[str, SlotDefinition], path: str
+        self, value: Any, class_name: str, value_slot: SlotDefinition, path: str
     ) -> None:
-        value_slot = attributes.get("value", {})
         self.check_value_cardinality(value, value_slot, path)
 
         # A vocabulary is checked before the scalar branch, because an enum range is not in
@@ -602,7 +605,7 @@ class Validator:
                     else:
                         self.warn(path, message + "; open vocabulary, kept as free text")
 
-        declared = value_slot.range or "Any"
+        declared = _own_range(value_slot) or "Any"
 
         # The shape assertion comes before the scalar branch, for the same reason the
         # vocabulary check does. An Extracted<Enum>List declares its `value` with `any_of`
@@ -642,9 +645,7 @@ class Validator:
             item_slot = copy(value_slot)
             item_slot.multivalued = False
             for index, item in enumerate(value):
-                self.check_value_type(
-                    item, class_name, {"value": item_slot}, f"{path}.value[{index}]"
-                )
+                self.check_value_type(item, class_name, item_slot, f"{path}.value[{index}]")
             return
 
         # A multivalued concept expressed as a list inside a scalar ExtractedValue
@@ -797,7 +798,7 @@ def main() -> int:
     if args.text:
         normalized = text_index.normalize(args.text.read_text(encoding="utf-8"))
 
-    validator = Validator(reader.load(EXTRACTION_SCHEMA), normalized)
+    validator = Validator(reader.extraction(), normalized)
     validator.check_record(json.loads(args.record.read_text(encoding="utf-8")))
 
     paper = args.paper or args.record.name.split(".")[0]

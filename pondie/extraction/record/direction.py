@@ -16,6 +16,7 @@ similarity ratio: `men` is a substring of `women`, and `synchronous` scores 0.96
 """
 
 from __future__ import annotations
+from collections.abc import Mapping
 
 import json
 import re
@@ -251,8 +252,10 @@ def mirror_analysis(described: dict, withheld: dict) -> dict:
     # have no operator to invert.
     reversed_name = (withheld or {}).get("name")
     if reversed_name:
-        mirrored["name"] = values.wrap(
-            str(reversed_name), source="generated", evidence="not_found"
+        values.put(
+            mirrored,
+            "name",
+            values.wrap(str(reversed_name), source="generated", evidence="not_found"),
         )
 
     # The schema stores no coordinates, so an inline `points` list is an attribute no class
@@ -263,8 +266,8 @@ def mirror_analysis(described: dict, withheld: dict) -> dict:
 
     effect = mirrored.get("effect") or {}
     for cell in effect.get("cells") or []:
-        node = cell.get("direction")
-        if isinstance(node, dict) and isinstance(node.get("value"), str):
+        node = values.at(cell, "direction")
+        if isinstance(node, Mapping) and isinstance(node.get("value"), str):
             flipped = reverse(node["value"])
             if flipped != node["value"]:
                 node["value"] = flipped

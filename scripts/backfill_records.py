@@ -52,7 +52,7 @@ def main() -> int:
         raw = json.loads(Path(path).read_text())
         bodies[Path(path)] = raw
 
-    sch = reader.load(schema.EXTRACTION)
+    sch = reader.extraction()
     changed = Counter()
     touched = 0
     for path, raw in bodies.items():

@@ -18,10 +18,8 @@ schema in five files and the storage schema in two, so the same identifier meant
 document depending on which file you were reading. `schema` meant storage in one file and
 extraction in another, and shadowed the `pondie.schema` module in both.
 
-The extraction schema was reached by six spellings that all resolve to one path:
-`schema.EXTRACTION`, `render.EXTRACTION_SCHEMA`, `builder.EXTRACTION_SCHEMA`,
-`validate.EXTRACTION_SCHEMA`, `scoring.SCHEMA` and `pondie.schema.EXTRACTION`. Which one a
-test used recorded nothing except which module its author had open.
+The extraction schema was reached by six spellings that all resolved to one path. It is
+`reader.extraction()` now, the one spelling.
 
 Session-scoped, not module-scoped, because there is one document per path for the whole run.
 That is not a speed claim -- `reader._load` is `lru_cache`d, so twelve module-scoped fixtures
@@ -54,8 +52,18 @@ from pondie.schema import reader
 
 @pytest.fixture(scope="session")
 def extraction_schema():
-    """What a model is asked for: the storage schema projected down to the askable slots."""
-    return reader.load(schema.EXTRACTION)
+    """What a model is asked for: the study record as the stages carry it, wrapped."""
+    return reader.extraction()
+
+
+def wrapped_slot(sch, wrapper: str):
+    """The first slot written as `wrapper` (e.g. `ExtractedStringList`), for a test about the
+    wrapper type rather than any one slot."""
+    for class_name in sch:
+        for spec in sch.attributes(class_name).values():
+            if sch.wrapper_name(spec) == wrapper:
+                return spec
+    raise LookupError(wrapper)
 
 
 @pytest.fixture(scope="session")
@@ -154,7 +162,7 @@ def _schema_drift() -> list[str]:
 
     if not RECORD.is_file():
         return ["no record"]
-    validator = validate_record.Validator(reader.load(schema.EXTRACTION), None)
+    validator = validate_record.Validator(reader.extraction(), None)
     validator.check_record(json.loads(RECORD.read_text(encoding="utf-8")))
     return [error for error in validator.errors if "is not declared on" in error]
 
@@ -180,7 +188,9 @@ def normalized() -> str:
 
 @pytest.fixture(scope="module")
 def record() -> dict:
-    return json.loads(RECORD.read_text(encoding="utf-8"))
+    from pondie.schema import sidecar
+
+    return sidecar.read(RECORD)
 
 
 @pytest.fixture(scope="module")
@@ -192,7 +202,7 @@ def enums() -> dict:
     either has to pass this.
     """
 
-    return reader.load(schema.EXTRACTION).enums
+    return reader.extraction().enums
 
 
 #: The three papers under `data/corpus/` that ship real coordinate tables. Anchored on

@@ -3,7 +3,7 @@
 Read this before changing the extraction path. It says where the data comes from, what each
 stage does, which pipeline shapes were tried, and what each one measured. It stops at the
 built record: normalizing the record's fields against a vocabulary, or against the corpus
-itself, is [normalization-pipelines.md](normalization-pipelines.md).
+itself, is [normalization-pipelines.md](https://github.com/neurostuff/atlas-workflow/blob/main/docs/normalization/normalization-pipelines.md).
 
 The goal bounds every decision here: **a queryable reconstruction of the analyses that
 coordinate tables report, with every value warranted by a span.** Direction carries 0.45 of

@@ -16,6 +16,7 @@ from pondie.extraction.record import fix
 from pondie.extraction.repair import guard as edit_module
 from pondie.formats import values
 from pondie.schema import reader
+from pondie.schema import sidecar
 
 
 def unwarranted(value, evidence=None):
@@ -385,8 +386,8 @@ def test_the_stage_runs_against_a_real_paper(tmp_path, corpus):
     outcome = Repair().run(paper=paper, settings=settings, caller=caller)
     assert outcome.ok, outcome.reason
     assert asked, "the contradiction never reached the model"
-    written = json.loads((records / "p.extraction.json").read_text())
-    resolved = written["inference_settings"][0]["correction_scope"]
+    written = sidecar.read(records / "p.extraction.json")
+    resolved = values.at(written["inference_settings"][0], "correction_scope")
     assert values.read(resolved) == "roi"
     assert resolved["evidence"]["status"] == "present"
 
@@ -1058,7 +1059,7 @@ def test_a_value_the_pass_could_not_place_is_marked_generated(storage_schema):
     """
     from pondie.extraction.repair import guard as edit_module
 
-    record = {"groups": [{"local_id": "g", "name": unwarranted("patients")}]}
+    record = sidecar.own({"groups": [{"local_id": "g", "name": unwarranted("patients")}]})
     entity = record["groups"][0]
     edit_module.apply(
         storage_schema,
@@ -1069,7 +1070,7 @@ def test_a_value_the_pass_could_not_place_is_marked_generated(storage_schema):
         text="Methods. Participants answered an advertisement.",
     )
 
-    written = entity["recruitment_method"]
+    written = values.at(entity, "recruitment_method")
     assert written["evidence"]["status"] == "not_found"
     assert written["value_source"] == "generated", "no sentence, so not reported"
 
@@ -1079,7 +1080,7 @@ def test_a_value_the_pass_did_place_stays_reported(storage_schema):
     from pondie.extraction.repair import guard as edit_module
 
     quote = "Participants were recruited by newspaper advertisement in the local area."
-    record = {"groups": [{"local_id": "g", "name": unwarranted("patients")}]}
+    record = sidecar.own({"groups": [{"local_id": "g", "name": unwarranted("patients")}]})
     entity = record["groups"][0]
     edit_module.apply(
         storage_schema,
@@ -1090,7 +1091,7 @@ def test_a_value_the_pass_did_place_stays_reported(storage_schema):
         text=f"Methods. {quote}",
     )
 
-    written = entity["recruitment_method"]
+    written = values.at(entity, "recruitment_method")
     assert written["evidence"]["status"] == "present"
     assert written["value_source"] == "reported"
 
@@ -1105,7 +1106,7 @@ def test_the_repair_stage_edits_against_the_schema_it_checks_against():
     from pondie.extraction import stages
 
     source = inspect.getsource(stages.Repair.run)
-    assert "reader.load(EXTRACTION_SCHEMA)" in source
+    assert "reader.extraction()" in source
     assert "schema.STORAGE" not in source
 
 
@@ -1114,10 +1115,9 @@ def test_a_wrapper_is_resolved_to_what_it_wraps(storage_schema):
     class name and concludes "reference". Two consumers did that independently: `nu_type`
     offered nothing but `local_id` for every class, and `cast` skipped the coercion branch
     its own docstring names."""
-    from pondie.extraction.record.validate import EXTRACTION_SCHEMA
     from pondie.schema import reader
 
-    schema = reader.load(EXTRACTION_SCHEMA)
+    schema = reader.extraction()
     assert schema.value_ranges(schema.attributes("InferenceSettings")["tfce_used"]) == ["boolean"]
     assert schema.value_ranges(schema.attributes("Group")["acquired_count"]) == ["integer"]
     assert schema.value_ranges(schema.attributes("Region")["name"]) == ["string"]
@@ -1132,11 +1132,10 @@ def test_a_string_answer_lands_in_the_type_its_slot_declares(storage_schema):
     """The model answers in the paper's words: "true" for a boolean, "31" for a count. Eight
     of eleven findings on the first paper where the proposer could write values were this --
     `ExtractedBoolean.value must be a boolean, got str`."""
-    from pondie.extraction.record.validate import EXTRACTION_SCHEMA
     from pondie.formats import values as value_tools
     from pondie.schema import reader
 
-    schema = reader.load(EXTRACTION_SCHEMA)
+    schema = reader.extraction()
     assert value_tools.cast(schema, "InferenceSettings", "tfce_used", "true") is True
     assert value_tools.cast(schema, "Group", "acquired_count", "31") == 31
     assert value_tools.cast(schema, "Group", "age_mean", "24.6") == 24.6
@@ -1160,7 +1159,7 @@ def test_a_nested_object_gains_prose_it_was_missing(storage_schema):
             }
         ]
     }
-    entity = record["tasks"][0]
+    entity = sidecar.own(record)["tasks"][0]
     edit_module.apply(
         storage_schema,
         record,
@@ -1170,7 +1169,7 @@ def test_a_nested_object_gains_prose_it_was_missing(storage_schema):
         text=f"Methods. In this study {said}, presented in blocks.",
     )
 
-    written = entity["conditions"][0]["description"]
+    written = values.at(entity["conditions"][0], "description")
     assert values.read(written) == said
     assert written["evidence"]["status"] == "present"
 
@@ -1222,7 +1221,7 @@ def test_a_nested_object_keeps_what_it_already_had(storage_schema):
             }
         ]
     }
-    entity = record["tasks"][0]
+    entity = sidecar.own(record)["tasks"][0]
     edit_module.apply(
         storage_schema,
         record,
@@ -1249,7 +1248,7 @@ def test_a_nested_object_the_record_does_not_have_is_not_invented(storage_schema
             }
         ]
     }
-    entity = record["tasks"][0]
+    entity = sidecar.own(record)["tasks"][0]
     edit_module.apply(
         storage_schema,
         record,

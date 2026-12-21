@@ -2,6 +2,7 @@
 
 from pondie.extraction.evidence import cited
 from pondie.extraction.record import spans
+from pondie.formats import values
 
 TEXT = ("## Methods\nTwelve patients (8 females) had PTSD. Their mean age was 34.6 years.\n"
         "Controls were matched for age.")
@@ -37,7 +38,7 @@ def test_a_fill_answer_cites_numbers_and_the_slot_gets_the_sentences():
     answers = {"groups[grp_ptsd].age_mean": {"value": 34.6, "evidence": [3, 77]}}
     cited.quote_answers(answers, TEXT)
     fill.apply_fill(payload, answers, ["groups[grp_ptsd].age_mean"])
-    age = payload["groups"][0]["age_mean"]
+    age = values.at(payload["groups"][0], "age_mean")
     assert age["value"] == 34.6
     assert age["evidence"]["sets"][0]["quotes"] == ["Their mean age was 34.6 years."]
 
@@ -72,7 +73,7 @@ def test_a_fill_answer_is_placed_where_its_sentence_was_cited():
     answers = {"analyses[a].name": {"value": "t4#1", "evidence": [3]}}
     cited.quote_answers(answers, REPEATED)
     fill.apply_fill(payload, answers, ["analyses[a].name"])
-    assert _placed(payload["analyses"][0]["name"]) == [(LABEL, "Table 4")]
+    assert _placed(values.at(payload["analyses"][0], "name")) == [(LABEL, "Table 4")]
 
 
 def test_results_sentences_about_the_brain_that_no_analysis_cites_are_candidates():

@@ -4,7 +4,7 @@ Language and publication types are not read here: they come from the parsed pape
 bibliography, which ingestion fills, and a record carries neither.
 
 `esummary` takes 200 ids a request, so the caller fetches in batches and the query applies
-the result (`pondie.query.overlap`).
+the result (atlas-workflow's `query.overlap`).
 """
 
 from __future__ import annotations
@@ -75,7 +75,7 @@ def authorship(pmids: Iterable[str], **kwargs) -> dict[str, dict]:
     """pmid -> {"authors": [...], "pubdate": "2006 Jan 30"}, verbatim from `esummary`.
 
     They are what a query about two papers at once needs -- whether the same group could
-    have reported the same participants twice, and which report came first. See `pondie.query.overlap`.
+    have reported the same participants twice, and which report came first. See atlas-workflow's `query.overlap`.
     """
     return {
         uid: {

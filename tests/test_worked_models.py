@@ -26,7 +26,7 @@ def test_the_committed_document_is_what_the_composer_produces():
     """
     committed = re.search(
         r"^## 5\. Worked models$.*?(?=^## 6\.)",
-        (schema.ROOT / "representing-models.md").read_text(encoding="utf-8"),
+        (schema.GUIDES / "representing-models.md").read_text(encoding="utf-8"),
         re.M | re.S,
     )
     assert committed, "representing-models.md has no §5 to compare against"

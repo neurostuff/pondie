@@ -10,10 +10,10 @@ import pytest
 
 from pondie.extraction.models import Cost, ModelReply
 from pondie.extraction.record.fix import link
-from pondie.extraction.record.validate import EXTRACTION_SCHEMA, Validator
+from pondie.extraction.record.validate import Validator
 from pondie.extraction.repair import stage
 from pondie.formats import values
-from pondie.schema import reader
+from pondie.schema import reader, sidecar
 
 TEXT = (
     "Hippocampal and amygdala volumes were manually traced on each T1 image. "
@@ -30,7 +30,7 @@ def _v(value):
 
 
 def _sch():
-    return reader.load(EXTRACTION_SCHEMA)
+    return reader.extraction()
 
 
 def _answering(*resolutions):
@@ -45,6 +45,7 @@ def _answering(*resolutions):
 
 def _adjudicate(record, caller):
     report = stage.Report()
+    sidecar.own(record)
     stage.adjudicate(record, _sch(), TEXT, caller, study_id="S1", model="m", report=report)
     return report
 
@@ -94,7 +95,7 @@ def test_a_region_whose_definition_the_paper_omits_carries_the_slot_as_not_repor
         "regions": [{"name": "left hippocampus", "definition_method": "not_reported"}],
     })
     _adjudicate(record, caller)
-    created = record["regions"][-1]
+    created = values.unown(record)["regions"][-1]
     assert created["definition_method"]["extraction_status"] == "not_reported"
     validator = Validator(_sch(), None)
     validator.check_record(record)
@@ -165,7 +166,7 @@ def test_a_level_no_declared_level_spells_is_put_as_a_choice_of_the_declared_one
         "quote": "The PTSD group showed greater activation than the control group.",
     })
     _adjudicate(record, caller)
-    cell = record["analyses"][0]["effect"]["cells"][0]
+    cell = values.unown(record)["analyses"][0]["effect"]["cells"][0]
     assert values.read(cell["level"]) == "control group"
     assert cell["level"]["evidence"]["status"] == "present"
 
@@ -206,7 +207,7 @@ def test_keeping_a_contrast_marks_its_undirected_signs_not_reported():
     assert case.options == ("omnibus", "contrast") and "not reported" in case.question
     caller, _ = _answering({"id": case.id, "value": "contrast", "quote": NULL})
     report = _adjudicate(record, caller)
-    cells = record["analyses"][0]["effect"]["cells"]
+    cells = values.unown(record)["analyses"][0]["effect"]["cells"]
     assert [c["direction"]["extraction_status"] for c in cells] == ["not_reported"] * 2
     validator = Validator(_sch(), None)
     validator.check_record(record)
@@ -556,7 +557,9 @@ def test_a_level_matches_through_an_abbreviation_this_paper_defines():
     record = _effect_record("healthy controls", "contrast")
     term = record["model_estimations"][0]["terms"][0]
     term["levels"] = [{"level": _v("PTSD")}, {"level": _v("HC")}]
-    link.align_cell_levels(record, "We scanned 20 healthy controls (HCs) and 20 patients.")
+    link.align_cell_levels(
+        sidecar.own(record), "We scanned 20 healthy controls (HCs) and 20 patients."
+    )
     assert values.read(record["analyses"][0]["effect"]["cells"][0]["level"]) == "HC"
     other = _effect_record("healthy controls", "contrast")
     other["model_estimations"][0]["terms"][0]["levels"] = [{"level": _v("PTSD")},

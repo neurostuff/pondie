@@ -47,7 +47,7 @@ def repair_wrappers(node: Any, path: str = "") -> list[str]:
     """
 
     repaired: list[str] = []
-    if isinstance(node, dict):
+    if isinstance(node, dict) or isinstance(node, values.Field):
         status = node.get("extraction_status") if "extraction_status" in node else None
 
         if "extraction_status" in node and status not in values.STATUSES:
@@ -63,7 +63,10 @@ def repair_wrappers(node: Any, path: str = "") -> list[str]:
                 repaired.append(f"{path or '<root>'}: value_source {source!r} -> 'generated'")
             if node.pop("unreported_reason", None) is not None:
                 repaired.append(f"{path or '<root>'}: extracted, so no unreported_reason")
-        for key, value in node.items():
+        children = (
+            list(node.items()) if isinstance(node, values.Field) else values.slot_items(node)
+        )
+        for key, value in children:
             repaired += repair_wrappers(value, f"{path}.{key}" if path else str(key))
     elif isinstance(node, list):
         for index, value in enumerate(node):
@@ -111,18 +114,21 @@ def listify_nested(body: dict[str, Any], sch: Schema) -> list[str]:
                 if kind == "nested" and isinstance(attribute.range, str):
                     visit(value, attribute["range"], f"{path}.{key}")
                 continue
+            value = values.at(node, key)
             if values.is_field(value):
                 # A nested record list is not a multivalued scalar and has no
                 # `not_reported` form: "no terms" is the empty list, not a wrapper
                 # saying so. Where the model wrapped one anyway, take its `value` if it
                 # carried the list and drop to empty if it only carried the excuse.
                 inner = value.get("value")
+                status = value.get("extraction_status")
+                values.detach(node, key)
                 node[key] = (
                     inner
                     if isinstance(inner, list)
                     else ([inner] if isinstance(inner, dict) else [])
                 )
-                fixed.append(f"{path}.{key} (unwrapped {value.get('extraction_status')})")
+                fixed.append(f"{path}.{key} (unwrapped {status})")
             elif isinstance(value, dict) or (kind == "reference" and isinstance(value, str)):
                 node[key] = [value]
                 fixed.append(f"{path}.{key}")
@@ -222,7 +228,9 @@ def unwrap_plain_slots(body: dict[str, Any], sch: Schema) -> list[str]:
     for slot in walk.slots(body, sch, kinds=("reference", "native", "evidence")):
         if slot.kind in ("reference", "native"):
             if values.is_field(slot.value) and values.has_value(slot.value):
-                slot.owner[slot.key] = slot.value["value"]
+                inner = slot.value["value"]
+                values.detach(slot.owner, slot.key)
+                slot.owner[slot.key] = inner
                 fixed.append(f"{slot.path}: unwrapped a wrapper into a {slot.kind} slot")
             elif values.is_field(slot.value):
                 # A wrapper with no `value` says `not_reported`, which is the right encoding
@@ -230,8 +238,8 @@ def unwrap_plain_slots(body: dict[str, Any], sch: Schema) -> list[str]:
                 # so "not reported" is simply absence. Dropped rather than left, because the
                 # validator reads it as a malformed cross-reference and the paper said
                 # nothing either way.
-                del slot.owner[slot.key]
                 status = slot.value.get("extraction_status", "valueless")
+                values.drop(slot.owner, slot.key)
                 fixed.append(
                     f"{slot.path}: dropped an empty {status!r} wrapper from a "
                     f"{slot.kind} slot"
@@ -244,12 +252,15 @@ def unwrap_plain_slots(body: dict[str, Any], sch: Schema) -> list[str]:
                             f"{slot.path}[{index}]: unwrapped a wrapper into a "
                             f"{slot.kind} slot"
                         )
-        elif slot.value is not None and not isinstance(slot.value, (dict, list)):
+        elif slot.value is not None and not isinstance(slot.value, (Mapping, list)):
             # The inverse slip: a bare scalar in a slot that holds an ExtractedValue. The
             # value is the model's answer and it offered no span for it, so the evidence is
             # honestly `not_found` rather than invented.
-            slot.owner[slot.key] = values.wrap(
-                slot.value, source="reported", evidence="not_found")
+            values.put(
+                slot.owner,
+                slot.key,
+                values.wrap(slot.value, source="reported", evidence="not_found"),
+            )
             fixed.append(
                 f"{slot.path}: wrapped a bare {type(slot.value).__name__} into an "
                 f"ExtractedValue")
@@ -346,7 +357,7 @@ def _holds_no_value(node: Any) -> bool:
     if values.is_field(node):
         return node.get("extraction_status") != "extracted"
     if isinstance(node, Mapping):
-        return all(_holds_no_value(v) for v in node.values())
+        return all(_holds_no_value(v) for _k, v in values.slot_items(node))
     if isinstance(node, list):
         return all(_holds_no_value(v) for v in node)
     return False
@@ -396,9 +407,9 @@ def drop_impossible_keys(body: dict[str, Any]) -> list[str]:
         elif isinstance(node, dict) and not values.is_field(node):
             for key in list(node):
                 if not SLOT_NAME.match(str(key)):
-                    del node[key]
+                    values.drop(node, key)
                     dropped.append(f"{path}: dropped {key!r}, not a possible slot name")
-                else:
+                elif key != values.EVIDENCE and values.entry(node, key) is None:
                     visit(node[key], f"{path}.{key}")
 
     visit(body, "Study")
@@ -415,7 +426,7 @@ def drop_code_filled(body: dict[str, Any], sch: Schema) -> list[str]:
     dropped: list[str] = []
     for slot in walk.slots(body, sch):
         if schema.code_fills(slot.owner_class, slot.key):
-            del slot.owner[slot.key]
+            values.drop(slot.owner, slot.key)
             dropped.append(f"{slot.path}: dropped a model's value for a slot code fills")
     return dropped
 
@@ -457,7 +468,7 @@ _empty = values.blank
 
 def _conflicts(target: Mapping[str, Any], key: str, value: Any) -> bool:
     """Whether `target` already holds a different value at `key`, evidence aside."""
-    held = target.get(key)
+    held = values.at(target, key)
     return not _empty(held) and values.read(held) != values.read(value)
 
 
@@ -471,9 +482,12 @@ def _settle(target: dict[str, Any], key: str, value: Any) -> bool:
     """
     if _conflicts(target, key, value):
         return False
-    held = target.get(key)
+    held = values.at(target, key)
     if _empty(held):
-        target[key] = value
+        if values.is_field(value):
+            values.put(target, key, value)
+        else:
+            target[key] = value
     elif (
         values.is_field(held)
         and values.is_field(value)
@@ -509,11 +523,11 @@ def lift_misnested(body: dict[str, Any], sch: Schema) -> list[str]:
             above = sch.attributes(parent_class) or {}
             moving = [k for k in node if k not in declared and k in above]
             for key in [k for k in moving if k not in WRAPPER_KEYS]:
-                if _settle(parent, key, node[key]):
-                    node.pop(key)
+                if _settle(parent, key, values.at(node, key)):
+                    values.drop(node, key)
                     fixed.append(f"{path}.{key}: moved up to the {parent_class}")
         for key, attribute in declared.items():
-            inner = node.get(key)
+            inner = values.at(node, key)
             if values.is_field(inner):
                 fixed += _lift_from_wrapper(node, key, inner, attribute, declared, sch, path)
                 continue
@@ -522,12 +536,12 @@ def lift_misnested(body: dict[str, Any], sch: Schema) -> list[str]:
                 or not isinstance(inner, dict)
                 or values.is_field(inner)
                 or key not in inner
-                or not set(inner) <= set(declared)
-                or any(_conflicts(node, k, v) for k, v in inner.items() if k != key)
+                or not set(inner) - {values.EVIDENCE} <= set(declared)
+                or any(_conflicts(node, k, v) for k, v in values.slot_items(inner) if k != key)
             ):
                 continue
-            node[key] = inner.pop(key)
-            for other, value in inner.items():
+            values.move(inner, key, node)
+            for other, value in values.slot_items(inner):
                 _settle(node, other, value)
             fixed.append(f"{path}.{key}: a {class_name} written inside it, lifted out")
     return fixed
@@ -538,9 +552,7 @@ def _lift_from_wrapper(
     declared: Mapping[str, Any], sch: Schema, path: str,
 ) -> list[str]:
     """Move the owner's slots out of one of its field wrappers."""
-    own = set(WRAPPER_KEYS) | {"value"}
-    for wrapper_class in sch.ranges(attribute):
-        own |= set(sch.attributes(wrapper_class) or {})
+    own = set(WRAPPER_KEYS) | set(values.WRAPPER_KEYS)
     fixed: list[str] = []
     for stray in [k for k in wrapper if k not in own and k in declared and k != key]:
         if _settle(node, stray, wrapper[stray]):
@@ -595,7 +607,7 @@ def rehome_keyed_entities(body: dict[str, Any], sch: Schema) -> list[str]:
     moved: list[str] = []
     for node, class_name, _parent, _class, path in list(_objects(body, "Study", sch)):
         declared = sch.attributes(class_name) or {}
-        for key in [k for k in node if k not in declared]:
+        for key in [k for k in node if k not in declared and k != values.EVIDENCE]:
             entry = node[key]
             own_id = entry.get("local_id") if isinstance(entry, Mapping) else None
             if key in cited and own_id in (None, key):
@@ -603,7 +615,7 @@ def rehome_keyed_entities(body: dict[str, Any], sch: Schema) -> list[str]:
             elif (
                 isinstance(entry, Mapping)
                 and own_id == key
-                and set(entry) <= set(declared)
+                and set(entry) - {values.EVIDENCE} <= set(declared)
             ):
                 target = class_name
             else:
@@ -614,7 +626,7 @@ def rehome_keyed_entities(body: dict[str, Any], sch: Schema) -> list[str]:
                 isinstance(e, Mapping) and e.get("local_id") == key for e in held or []
             ):
                 continue
-            node.pop(key)
+            values.drop(node, key)
             body.setdefault(container, []).append(
                 {**(dict(entry) if isinstance(entry, Mapping) else {}), "local_id": key}
             )
@@ -658,6 +670,8 @@ def status_as_value(body: dict[str, Any], sch: Schema) -> list[str]:
         else:
             value = field
         if isinstance(value, str) and value.strip().lower() in STATUS_WORDS:
-            slot.owner[slot.key] = values.wrap(None, source="reported", evidence="not_found")
+            values.put(
+                slot.owner, slot.key, values.wrap(None, source="reported", evidence="not_found")
+            )
             fixed.append(f"{slot.path}: 'not_reported' written as a value")
     return fixed

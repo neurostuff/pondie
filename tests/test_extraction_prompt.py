@@ -271,7 +271,7 @@ def test_the_prompt_drops_the_sections_the_extractor_cannot_act_on():
     """
     sent = render.conventions()
     assert "## 1. Gates" not in sent
-    assert "## 4. Mapper responsibilities" not in sent
+    assert "## 4. What ingestion fills in" not in sent
     assert "## 5. Known limits" in sent
     assert "## 2. Conventions the schema cannot state" in sent
     assert "## 3. Invariants" in sent

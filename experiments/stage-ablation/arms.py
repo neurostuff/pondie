@@ -60,7 +60,7 @@ IDS_WITH_PARSE = (
 
 def mono_prompt(text: str, context: str, with_parse: bool):
     """The demands/satisfy system prompt, rendered over BOTH sides of the schema."""
-    sch = reader.load(render.EXTRACTION_SCHEMA)
+    sch = reader.extraction()
     analysis_side, _ = render.mode_classes(sch, "analyses")
     entity_side, keep = render.mode_classes(sch, "entities")
     names = analysis_side | entity_side
@@ -113,7 +113,7 @@ class Mono(_Base):
         tables = settings.payloads / paper.study_id / "tables.json"
         if tables.is_file():
             body["tables"] = (body.get("tables") or []) + json.loads(tables.read_text()).get("tables", [])
-        dangling = check_local_ids(body, reader.load(render.EXTRACTION_SCHEMA))
+        dangling = check_local_ids(body, reader.extraction())
         if dangling:
             out.append(f"{len(dangling)} cross-reference problem(s); every local_id you "
                        "reference must be an entity you emit in this same object: "

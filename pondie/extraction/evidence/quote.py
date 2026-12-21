@@ -24,6 +24,7 @@ from typing import Any
 
 from pondie.extraction.models import EvidenceCounts
 from pondie.extraction.record.spans import SpanResolutionError, resolve
+from pondie.formats import values
 
 #: Paths per call. Large enough that a paper is a handful of calls, small enough
 
@@ -189,15 +190,7 @@ def _unique_values(payload: dict[str, Any], text: str):
 def iter_fields(node: Any, path: str = ""):
     """Every ExtractedValue in a payload, with the dotted path build_record reports."""
 
-    if isinstance(node, dict):
-        if "extraction_status" in node:
-            yield path, node
-            return
-        for key, value in node.items():
-            yield from iter_fields(value, f"{path}.{key}" if path else str(key))
-    elif isinstance(node, list):
-        for index, value in enumerate(node):
-            yield from iter_fields(value, f"{path}[{index}]")
+    return values.iter_fields(node, path)
 
 
 def own_evidence(payload: dict[str, Any], text: str) -> set[str]:

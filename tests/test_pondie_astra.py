@@ -1,6 +1,7 @@
 """pondie-astra: the prompt and template the ns extraction sent, and the record they restore to."""
 
 import hashlib
+import json
 import sys
 from pathlib import Path
 
@@ -61,3 +62,18 @@ def test_ev1_cites_units_and_the_merge_puts_them_back_as_spans():
     (span,) = record["groups"][0]["enrolled_count"]["evidence"]["sets"][0]["spans"]
     assert span["text"] == text[span["start_char"]:span["end_char"]] == \
         "We scanned 24 healthy adults. Each lay still."
+
+
+def test_from_compact_states_every_definition_list():
+    """The compact form drops `[]`; the study record requires the ten lists, empty or not."""
+    from pondie.schema import sidecar
+    from pondie_astra import compact
+
+    assert compact.ROOT_LISTS == sidecar.ROOT_LISTS
+    schema = json.loads(
+        (Path(compact.__file__).parent / "extraction-record.schema.json").read_text()
+    )
+    record = compact.from_compact({"groups": [{"local_id": "g1", "name": "adults"}]}, schema, "S")
+    assert all(name in record for name in compact.ROOT_LISTS)
+    assert record["tasks"] == []
+    assert compact.to_compact(record) == compact.to_compact(compact.from_compact(compact.to_compact(record), schema, "S"))

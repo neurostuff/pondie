@@ -31,12 +31,11 @@ from pondie.extraction.evidence import warrant as evidence
 from pondie.extraction.record import fix
 
 from pondie.formats import text_index, values
-from pondie.schema import reader
+from pondie.schema import reader, sidecar
 from pondie.schema.reader import Schema
 
 #: The schema is a submodule of this repository, not the parent directory this
 #: module used to sit in.
-EXTRACTION_SCHEMA = schema.EXTRACTION
 
 
 
@@ -123,15 +122,18 @@ def merge_payloads(payload_dir: Path) -> tuple[dict[str, Any], list[str]]:
     for path in sorted(payload_dir.glob("*.json")):
         if path.name == _ALIAS_FILE:
             continue
-        payload = json.loads(path.read_text(encoding="utf-8"))
+        payload = sidecar.own(json.loads(path.read_text(encoding="utf-8")))
         for key, value in payload.items():
             if key in _SCAFFOLDING:
                 continue
             if key == "study" and isinstance(value, dict):
-                for attr, attr_value in value.items():
+                # Slot by slot, each with its entry: the later payload's slot wins, and
+                # takes the earlier one's evidence with it.
+                for attr in [k for k in value if k != values.EVIDENCE]:
                     if attr in study:
                         collisions.append(f"{attr} (from {path.name})")
-                    study[attr] = attr_value
+                    (study.get(values.EVIDENCE) or {}).pop(attr, None)
+                    values.move(value, attr, study)
             elif key in schema.entity_lists() and isinstance(value, list):
                 # An entity list holds objects. 16023086's `analyses` came back as
                 # [{...}, "required_entities"] -- one stray token from the reply, which
@@ -312,7 +314,7 @@ def build(
     normalized, digest, sections = text_index.load(text_path)
     report = BuildReport()
 
-    sch = reader.load(EXTRACTION_SCHEMA)
+    sch = reader.extraction()
     body, merge_notes = merge_payloads(payload_dir)
     report.payload_notes += merge_notes
     # Nothing here prints. Every repair is the model getting the wrapper shape wrong or the

@@ -12,6 +12,8 @@ import pytest
 from pondie import schema
 from pondie.extraction.record import builder, fix, rules
 from pondie.schema import reader
+from pondie.formats import values
+from pondie.schema import sidecar
 
 
 class Sink:
@@ -284,7 +286,7 @@ def test_the_validator_reports_a_list_in_a_scalar_wrapper(value, expect):
     """
     from pondie.extraction.record.validate import Validator
 
-    validator = Validator(reader.load(schema.EXTRACTION), None)
+    validator = Validator(reader.extraction(), None)
     validator.check_record(
         {"local_id": "S1", "analyses": [{"local_id": "a1", "spatial_scope": warranted(value)}]}
     )
@@ -395,16 +397,16 @@ def test_a_level_saying_more_than_its_term_is_kept():
 def test_a_level_duplicating_its_direction_is_dropped():
     """185 of 1,185. The sign is already in the slot that holds signs."""
     record = _continuous("positive", "positive")
-    fix.drop_redundant_cell_levels(record)
-    cell = record["analyses"][0]["effect"]["cells"][0]
+    fix.drop_redundant_cell_levels(sidecar.own(record))
+    cell = values.unown(record)["analyses"][0]["effect"]["cells"][0]
     assert "level" not in cell
     assert cell["direction"]["value"] == "positive"
 
 
 def test_a_level_that_is_the_only_sign_is_moved_not_dropped():
     record = _continuous("higher")
-    fix.drop_redundant_cell_levels(record)
-    cell = record["analyses"][0]["effect"]["cells"][0]
+    fix.drop_redundant_cell_levels(sidecar.own(record))
+    cell = values.unown(record)["analyses"][0]["effect"]["cells"][0]
     assert "level" not in cell
     assert cell["direction"]["value"] == "positive"
     assert cell["direction"]["value_source"] == "generated"

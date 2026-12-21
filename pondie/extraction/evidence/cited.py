@@ -52,7 +52,7 @@ def _fields(node: Any):
         if values.is_field(node):
             yield node
             return
-        for value in node.values():
+        for _key, value in values.slot_items(node):
             yield from _fields(value)
     elif isinstance(node, list):
         for value in node:

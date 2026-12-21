@@ -28,7 +28,6 @@ from pondie.extraction.record import direction, ids, spans as span_tools
 from pondie.extraction.record.fix import derive, shape
 from pondie.extraction.record.effect import terms_in_scope
 from pondie.extraction.record.ids import label_of
-from pondie.extraction.record.validate import EXTRACTION_SCHEMA
 from pondie.extraction.repair import propose
 from pondie.extraction.repair.propose import flat
 from pondie.formats import values
@@ -57,7 +56,7 @@ class Edit:
 
     @property
     def current(self) -> Any:
-        return self.entity.get(self.slot)
+        return values.at(self.entity, self.slot)
 
     @property
     def current_value(self) -> Any:
@@ -265,7 +264,7 @@ def refuses_an_unrestricted_scope_beside_regions(edit: Edit) -> Refusal | None:
     if not other:
         return None
     if edit.slot.endswith("scope"):
-        scope, regions = str(edit.value).strip().lower(), edit.entity.get(other)
+        scope, regions = str(edit.value).strip().lower(), values.at(edit.entity, other)
         if scope in UNRESTRICTED and regions:
             return Refusal(edit.slot, f"{other} is not empty", edit.value)
         if scope in {"roi", "region of interest"} and not regions:
@@ -275,7 +274,7 @@ def refuses_an_unrestricted_scope_beside_regions(edit: Edit) -> Refusal | None:
         return None
     # The regions side reads the *scope* slot, not its own: what makes naming a region
     # wrong is the scope beside it saying the search was not restricted.
-    scope = str(values.read(edit.entity.get(other)) or "").strip().lower()
+    scope = str(values.read(values.at(edit.entity, other)) or "").strip().lower()
     if scope in UNRESTRICTED and edit.value:
         return Refusal(edit.slot, f"{other} is not restricted to a region", edit.value)
     return None
@@ -364,7 +363,7 @@ class EditLog:
 @functools.lru_cache(maxsize=1)
 def ADDRESSABLE() -> frozenset[str]:
     """Classes a record addresses by `local_id`, read from the extraction projection."""
-    schema = reader.load(EXTRACTION_SCHEMA)
+    schema = reader.extraction()
     return frozenset(name for name in schema.classes if "local_id" in schema.attributes(name))
 
 
@@ -538,11 +537,15 @@ def create(
             continue
         if str(proposal[name]).strip().lower() in shape.STATUS_WORDS:
             # A required slot the source is silent on still carries the slot, as a status.
-            entity[name] = values.wrap(None, source="reported", evidence="not_applicable")
+            values.put(
+                entity, name, values.wrap(None, source="reported", evidence="not_applicable")
+            )
             continue
         value = values.shape(sch, class_name, name, proposal[name])
         if value is not None:
-            entity[name] = _wrap(value, text, quote=quote if _warrants(quote, value) else "")
+            values.put(
+                entity, name, _wrap(value, text, quote=quote if _warrants(quote, value) else "")
+            )
 
     entity.update(_nested_defaults(sch, record, class_name, proposal, text))
     entity.update(_derived(sch, class_name, entity))
@@ -723,7 +726,7 @@ def apply(
                 log.refused.append(Refusal(name, "will not fit the slot", proposed))
                 continue
 
-        current = entity.get(name)
+        current = values.at(entity, name)
         if (
             kinds[name] != "reference"
             and values.is_field(current)
@@ -738,12 +741,12 @@ def apply(
             log.refused.extend(refused)
             continue
         if kinds[name] == "reference":
-            entity[name] = value
+            values.place(entity, name, value)
         else:
             written = _wrap(value, text, quote=cited)
             if (kept := _inherited(current, value)) is not None:
                 written["evidence"], written["value_source"] = kept
-            entity[name] = written
+            values.put(entity, name, written)
         log.written.append((name, value))
     return log
 
@@ -794,7 +797,7 @@ def _nested(
         for field_name, raw in item.items():
             if field_name in ("local_id", "id") or raw in (None, "", []):
                 continue
-            if values.read(target.get(field_name)) not in (None, "", []):
+            if values.read(values.at(target, field_name)) not in (None, "", []):
                 continue  # what is already there, with its evidence
             value = values.shape(sch, inner, field_name, raw)
             if value is None:
@@ -818,7 +821,7 @@ def _nested(
                     )
                 )
                 continue
-            target[field_name] = written
+            values.put(target, field_name, written)
             landed += 1
     return landed
 

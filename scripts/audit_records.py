@@ -22,7 +22,7 @@ from pondie.extraction.record import rules
 from pondie.extraction.record.rules import model_index, terms_in_scope
 from pondie.formats import values
 from pondie.formats.values import iter_fields
-from pondie.normalization._records import iter_records
+from pondie.formats.records import iter_records
 from pondie.schema import reader
 from study_schema.keys import normalize_name
 
@@ -240,7 +240,7 @@ def main() -> int:
     ap.add_argument("--records", required=True, help="glob reaching *.extraction.json")
     args = ap.parse_args()
 
-    ext, sto = reader.load(schema.EXTRACTION), reader.load(schema.STORAGE)
+    ext, sto = reader.extraction(), reader.load(schema.STORAGE)
     errs, warns = Counter(), Counter()
     err_papers, warn_papers = defaultdict(set), defaultdict(set)
     purpose_when_cited = Counter()

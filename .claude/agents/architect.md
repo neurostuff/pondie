@@ -18,8 +18,8 @@ your output is a case someone else can act on or reject.
 
 ## What this package is
 
-A LinkML schema (`study_schema/`, a submodule) projected into an extraction schema, and a
-staged pipeline that turns paper text into records validated against it. The stages run
+A LinkML study record (`study_schema/`, a submodule), read wrapped by `reader.extraction()`,
+and a staged pipeline that turns paper text into records validated against it. The stages run
 `tables → prose → split → demands → satisfy → fill → evidence → build → repair`. Two of them
 are the pipeline's spine: `demands` declares which entities the analyses need, and `satisfy`
 builds exactly those. Records are `ExtractedValue` wrappers — `extraction_status`, `value`,

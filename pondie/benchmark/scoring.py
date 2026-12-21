@@ -45,14 +45,16 @@ from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
+from linkml_runtime.linkml_model.meta import SlotDefinition
+
 from pondie import schema
 from pondie.formats import parse_keys
+from pondie.formats.values import at, slot_items
 from pondie.schema import reader
-from pondie.schema.reader import EXTRACTED_VALUE, LOCAL_ID
+from pondie.schema.reader import LOCAL_ID
 
 ROOT = Path(__file__).resolve().parents[2]
 #: The schema is a submodule of this repository, not a sibling directory.
-SCHEMA = schema.EXTRACTION
 
 #: Provenance, not extraction: comparing these would score the pipeline, not the reading.
 SKIP_SLOTS = {"evidence", "extraction_metadata", "value_source"}
@@ -355,8 +357,8 @@ class Record:
     )
 
 
-def value_kind(sch: reader.Schema, wrapper: str) -> str:
-    """The comparison kind behind an `ExtractedValue` subclass.
+def value_kind(sch: reader.Schema, value: SlotDefinition | None) -> str:
+    """The comparison kind behind a wrapped slot, from what its wrapper holds.
 
     Benchmark-specific, which is why it is here and not on `Schema`: it collapses the
     schema's types into the four things this scorer knows how to compare -- an enum, a
@@ -364,9 +366,10 @@ def value_kind(sch: reader.Schema, wrapper: str) -> str:
     Everything else this module used to ask a schema for, `pondie.schema.reader` answers.
     """
 
-    value = sch.attributes(wrapper).get("value")
-    ranges = sch.ranges(value) if value is not None else []
-    base = ranges[0] if ranges else "string"
+    # An open vocabulary (`any_of: [<Enum>, string]`) declares no range, and `SchemaView`
+    # reports the schema's default, "string": such a slot is compared as free text, which a
+    # value off the vocabulary can be. `sch.ranges` would name the enum first.
+    base = (value.range or "string") if value is not None else "string"
     if base in sch.enums:
         kind = f"enum:{base}"
     elif base in ("integer", "float", "double", "decimal"):
@@ -394,7 +397,7 @@ def flatten(record: Mapping, sch: reader.Schema, label: str) -> Record:
     def visit(node: Mapping, class_name: str, owner: Entity, prefix: str) -> None:
         class_name = sch.designated_type(node, class_name)
         attrs = sch.attributes(class_name)
-        for slot, raw in node.items():
+        for slot, raw in slot_items(node):
             if slot in SKIP_SLOTS or raw is None:
                 continue
             attr = attrs.get(slot)
@@ -404,11 +407,11 @@ def flatten(record: Mapping, sch: reader.Schema, label: str) -> Record:
             target = next((r for r in ranges if r in sch), None)
             path = f"{prefix}{slot}"
 
-            if target and sch.resolves_to(target, EXTRACTED_VALUE):
+            if sch.classify(slot, attr) == "evidence":
                 if isinstance(raw, Mapping):
                     owner.fields[path] = Field(
                         path=path,
-                        kind=value_kind(sch, target),
+                        kind=value_kind(sch, sch.value_slot(attr)),
                         status=str(raw.get("extraction_status", "extracted")),
                         value=raw.get("value"),
                     )
@@ -473,7 +476,7 @@ def flatten_inline(
     def visit(obj: Mapping, cls: str, pre: str) -> None:
         cls = sch.designated_type(obj, cls)
         attrs = sch.attributes(cls)
-        for slot, raw in obj.items():
+        for slot, raw in slot_items(obj):
             if slot in SKIP_SLOTS or raw is None:
                 continue
             attr = attrs.get(slot)
@@ -482,11 +485,11 @@ def flatten_inline(
             ranges = [r for r in sch.ranges(attr) if r]
             target = next((r for r in ranges if r in sch), None)
             path = f"{pre}{slot}"
-            if target and sch.resolves_to(target, EXTRACTED_VALUE):
+            if sch.classify(slot, attr) == "evidence":
                 if isinstance(raw, Mapping):
                     holder.fields[path] = Field(
                         path=path,
-                        kind=value_kind(sch, target),
+                        kind=value_kind(sch, sch.value_slot(attr)),
                         status=str(raw.get("extraction_status", "extracted")),
                         value=raw.get("value"),
                     )
@@ -1441,7 +1444,7 @@ def _cell_term(cell: Mapping) -> str | None:
 
 
 def _cell_direction(cell: Mapping) -> str:
-    node = cell.get("direction")
+    node = at(cell, "direction")
     if not isinstance(node, Mapping):
         return "absent"
     if node.get("extraction_status") == "extracted" and node.get("value"):
@@ -1450,7 +1453,7 @@ def _cell_direction(cell: Mapping) -> str:
 
 
 def _cell_repr(cell: Mapping) -> dict[str, Any]:
-    level = cell.get("level")
+    level = at(cell, "level")
     return {
         "term": _cell_term(cell),
         "level": level.get("value") if isinstance(level, Mapping) else None,
@@ -1746,7 +1749,7 @@ UNSIGNED = {"absent", "held", "undirected", "not_reported"}
 
 
 def _level_of(cell: Mapping) -> str:
-    level = cell.get("level")
+    level = at(cell, "level")
     if isinstance(level, Mapping):
         return str(level.get("value") or "")
     return str(level or "")
