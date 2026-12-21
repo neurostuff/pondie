@@ -38,7 +38,7 @@ dependencies = [
     # writes. Pinned to study_schema #67 (one record with an evidence sidecar), which holds
     # main's #63-#66 (`CoordinateSet.analyses` among them); ns-pond must pin the same commit.
     # The commit the submodule is at: that PR's head until it merges, then its merge commit.
-    "study-schema @ git+https://github.com/neurostuff/study_schema.git@1d24d1c6c5b4e5da5bd68899d03e443d229a495b",
+    "study-schema @ git+https://github.com/neurostuff/study_schema.git@26211f2f2a50b93a26bf3d4e55a11956ffcf80e5",
 ]
 
 [project.optional-dependencies]

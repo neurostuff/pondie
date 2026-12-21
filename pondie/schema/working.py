@@ -197,9 +197,9 @@ def reachable_classes(classes: Mapping[str, object]) -> set[str]:
     """Every class reachable from the tree root through kept attributes.
 
     A class with no kept attribute other than its identifier still survives if something
-    points at it: unlike the MVP subset, the projection is not deciding what to represent,
-    only how to represent it. Dropping a class here would mean the extraction schema
-    cannot express a record storage accepts.
+    points at it: the projection is not deciding what to represent, only how to represent
+    it. Dropping a class here would mean the working schema cannot express a record the
+    record schema accepts.
     """
 
     seen: set[str] = set()

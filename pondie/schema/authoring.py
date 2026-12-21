@@ -70,8 +70,8 @@ def attribute_ranges(attribute: Mapping[str, object]) -> list[str]:
     value or free text declares neither, and instead lists both alternatives under
     `any_of` -- `any_of: [{range: SpatialScope}, {range: string}]`. Callers that
     reason about ranges have to see through that, or the enum branch becomes
-    invisible: the MVP generator collects enums by range, so an unseen branch means
-    an enum that the generated schema references but never defines.
+    invisible: the working-schema projection collects enums by range, so an unseen
+    branch means an enum that the projected schema references but never defines.
     """
 
     declared = attribute.get("range")
