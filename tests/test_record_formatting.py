@@ -5,7 +5,7 @@ Each was systematic: the same fault on most records of a run, so no record valid
 
 import json
 
-from pondie import normalization, schema
+from pondie import schema
 from pondie.extraction.models import (
     PaperOutcome,
     RunReport,
@@ -45,24 +45,14 @@ def _errors(record):
 # --- code-filled slots ---------------------------------------------------------------------
 
 
-def test_code_filled_slots_validate():
-    """`is_healthy` and `other_characteristics` were written as extracted with
-    `not_applicable` evidence (or `derived`, no evidence), which the schema forbids: 354 of
-    565 errors on one 55-paper run. The normalized demographics are sidecars now, and a
-    sidecar the validator does not know is the same fault in a new place."""
-    record = sidecar.own({"local_id": "S1", "groups": [_group()]})
-    normalization.apply_derived(record)
-    normalization.apply_normalized(record)
-    group = values.unown(record)["groups"][0]
+def test_the_slots_normalization_fills_are_declared_but_not_asked_for():
+    """atlas-workflow fills `is_healthy` and `other_characteristics` when it normalizes a record
+    (its tests/normalization/test_pondie_records.py); the view declares them so such a record
+    validates, and the prompt never asks for them."""
+    group = reader.extraction().attributes("Group")
     for slot in ("is_healthy", "other_characteristics"):
-        assert group[slot]["value_source"] == "generated", slot
-        assert group[slot]["evidence"] == {"status": "not_found"}, slot
-    assert group["age_unit"]["normalized"][0]["value"] == "years"
-    assert group["sex_distribution"][0]["category"]["normalized"][0]["value"] == "FEMALE"
-    assert "age_unit_normalized" not in group
-    bad = [e for e in _errors(record)
-           if "not_applicable" in e or "not declared" in e or "normalized" in e]
-    assert bad == []
+        assert group.get(slot) is not None, slot
+        assert schema.code_fills("Group", slot), slot
 
 
 def test_the_prompt_does_not_ask_for_slots_code_fills():
@@ -266,22 +256,6 @@ def test_the_record_carries_no_bibliographic_fact():
         assert slot not in slots, slot
 
 
-def test_is_healthy_is_declared_and_uses_a_permissible_value_source():
-    """`ValueSource` offers `reported` and `generated`. `apply` wrote `derived`, which is
-    neither, so every group it touched was a validation error."""
-    from pondie.extraction.record.validate import _VALUE_SOURCE
-    from pondie.normalization.is_healthy import apply
-
-    assert reader.extraction().attributes("Group").get("is_healthy") is not None
-
-    record = {"groups": [{"local_id": "g1", "medical_condition": {
-        "value": ["obesity"], "extraction_status": "extracted"}}]}
-    apply(sidecar.own(record))
-    written = values.unown(record)["groups"][0]["is_healthy"]
-    assert written["value"] is False
-    assert written["value_source"] in _VALUE_SOURCE
-
-
 # --- visibility ----------------------------------------------------------------------------
 
 
@@ -329,7 +303,7 @@ def test_a_malformed_sidecar_entry_is_reported():
     group = _group()
     group["age_unit"]["normalized"] = [
         {"vocabulary": "AgeUnit", "status": "mapped", "value": "years",
-         "mapping_tool": "pondie.normalization.age_unit x"},
+         "mapping_tool": "atlas_workflow.normalization.age_unit x"},
         {"vocabulary": "AgeUnit", "status": "maped", "mapping_tool": "t", "item": -1,
          "confidence": 1.5, "colour": "red", "qualifiers": [{"text": "visual"}]},
         {"status": "mapped"},

@@ -25,8 +25,6 @@ from __future__ import annotations
 
 import re
 
-from pondie.normalization import is_healthy
-from pondie.vocabularies.phrases import triage
 from dataclasses import dataclass
 from typing import Any, Callable
 
@@ -53,6 +51,8 @@ def asserted(entries: list[str]) -> list[str]:
     """The conditions the entries assert, as pondie's condition triage reads them: negation
     scoped (`no psychiatric disorder`, `free from psychiatric symptoms`), compounds split
     (`cocaine abuse or dependence`), and what `Group.is_healthy` is derived from."""
+    from atlas_workflow.vocabularies.phrases import triage  # normalizing moved to atlas-workflow
+
     return [head for e in entries for head in triage(e).heads]
 
 
@@ -977,6 +977,8 @@ def _healthy(groups: list[dict]) -> bool | None:
     for g in groups:
         flag = val(g.get("is_healthy"))
         if flag not in (True, False):
+            from atlas_workflow.normalization import is_healthy
+
             flag = is_healthy.derive(g)
         if any(DISORDER.search(head) for head in asserted(strs(g.get("name")))):
             flag = False

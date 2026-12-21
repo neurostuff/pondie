@@ -135,7 +135,7 @@ def score(run: str, raw: bool, meta: str, negatives: set[str], detail: bool,
     for pmid, record in sorted(records.items()):
         record["local_id"] = pmid
         record["_pubyear"] = years.get(pmid)
-        from pondie.query.overlap import date_key
+        from atlas_workflow.query.overlap import date_key
         when = authors.get(pmid, {}).get("pubdate")
         record["_pubdate"] = date_key(when, pmid)[:2] if when else None
         annotate_foci(record, run_dir, pmid)
@@ -170,7 +170,7 @@ def score(run: str, raw: bool, meta: str, negatives: set[str], detail: bool,
         return sum(r[key] for r in group), len(group)
 
     if OVERLAP and queries.SPECS[meta].excludes_overlap:
-        from pondie.query.overlap import overlapping
+        from atlas_workflow.query.overlap import overlapping
         meta_pubmed = authorship(sorted(records))
         chosen = {pmid for pmid, _, r in rows if r["veto"]}
         excluded = overlapping(records, chosen, meta_pubmed, status=queries.SPECS[meta].status)

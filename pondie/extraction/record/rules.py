@@ -1084,7 +1084,7 @@ def check_acquisition_subclass(record: Mapping[str, Any], findings: Findings) ->
             f"modality {str(modality)!r} is outside the vocabulary "
             f"({', '.join(sorted(subclasses))}), so it names no class and the acquisition "
             f"falls back to OtherModality. Map the wording onto the vocabulary "
-            f"(`pondie normalize modality`) to reach the class holding its parameters",
+            f"(atlas-workflow's `normalize modality`) to reach the class holding its parameters",
         )
 
 

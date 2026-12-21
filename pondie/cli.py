@@ -1,4 +1,7 @@
-"""One entry point, four verbs: extract, normalize, select, benchmark.
+"""One entry point, three verbs: extract, id-map, benchmark.
+
+Normalizing records across papers and selecting from them are atlas-workflow's
+`normalize` and `select`.
 
 Arguments are parsed into the same pydantic models a library caller builds by hand, so a
 mistyped flag fails the same way a mistyped keyword does and there is one definition of what
@@ -10,7 +13,6 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections import Counter
 from pathlib import Path
 
 from pondie import paths
@@ -134,62 +136,6 @@ def _extract(args: argparse.Namespace) -> int:
     return 1 if report.failures else 0
 
 
-#: `pondie normalize derived` runs the fills instead of reporting one field. Not a field
-#: name, and it cannot collide with one: `fields()` returns module names and there is no
-#: `normalization.derived` module.
-DERIVED = "derived"
-
-
-def _normalizable() -> list[str]:
-    """The fields `pondie normalize` can report on, asked of the package.
-
-    This keeps the parser's choices aligned with the package and
-    `pondie normalize _onvoc` is refused by the parser rather than importing a private
-    module and dying inside it.
-    """
-    from pondie import normalization
-
-    return [*normalization.fields(), DERIVED]
-
-
-def _derived_report(records: tuple[str, ...]) -> int:
-    """Run every derived-slot fill and per-record normalizer over the records; total them.
-
-    The reporting half of `apply_derived` and `apply_normalized`. Without it the fills were
-    the one part of the package with no way to be measured on real records short of writing
-    a script, and the
-    two defects that run found -- a unit written onto 711 groups that stated no age, and a
-    disease vocabulary asked to name "Typically developing adolescents" -- were both
-    invisible to the per-field reports, which only ever see values that exist.
-    """
-    from pondie import normalization
-    from pondie.normalization import apply_derived, apply_normalized
-    from pondie.normalization._records import DEFAULT, iter_records
-
-    MODULES = normalization.DERIVED + normalization.NORMALIZED
-    totals: dict[str, Counter] = {name: Counter() for name in MODULES}
-    seen = 0
-    for _study, body in iter_records(records or DEFAULT):
-        seen += 1
-        for name, tally in {**apply_derived(body), **apply_normalized(body)}.items():
-            totals[name].update(tally)
-    print(f"{seen} records")
-    for name in MODULES:
-        counted = "  ".join(f"{k}={v}" for k, v in sorted(totals[name].items()))
-        print(f"  {name:28} {counted}")
-    return 0
-
-
-def _normalize(args: argparse.Namespace) -> int:
-    import importlib
-
-    if args.field == DERIVED:
-        return _derived_report(tuple(args.records or ()))
-    module = importlib.import_module(f".normalization.{args.field}", package="pondie")
-    print(module.report(tuple(args.records)) if args.records else module.report())
-    return 0
-
-
 def _id_map(args: argparse.Namespace) -> int:
     from pondie import paths, schema
     from pondie.extraction.record.fix import legacy_id_map
@@ -213,20 +159,6 @@ def _id_map(args: argparse.Namespace) -> int:
         for name in ("keys", "ids", "unmapped"):
             tally[name] += len(found[name])
     print(json.dumps(tally))
-    return 0
-
-
-def _select(args: argparse.Namespace) -> int:
-    from pondie.query.engine import Selection, select
-
-    kwargs: dict = {"contrast": args.contrast}
-    if args.records:
-        kwargs["records"] = tuple(args.records)
-    if args.measure_type:
-        kwargs["measure_type"] = frozenset(args.measure_type)
-    if args.include_roi:
-        kwargs["spatial_scope"] = frozenset({"whole_brain", "roi"})
-    print(select(Selection(**kwargs)).funnel())
     return 0
 
 
@@ -338,28 +270,6 @@ def main(argv: list[str] | None = None) -> int:
     )
     ex.add_argument("--plan", action="store_true", help="say what would run, spend nothing")
     ex.set_defaults(fn=_extract)
-
-    no = sub.add_parser(
-        "normalize",
-        help="report one field's normalization, or `derived` to run the slot fills",
-    )
-    no.add_argument("field", choices=_normalizable())
-    no.add_argument("--records", action="append")
-    no.set_defaults(fn=_normalize)
-
-    se = sub.add_parser("select", help="what a meta-analysis should pool, and what it dropped")
-    se.add_argument("--records", action="append")
-    se.add_argument("--measure-type", action="append")
-    se.add_argument(
-        "--contrast", default="any", choices=["any", "within_subject", "between_group"]
-    )
-    se.add_argument(
-        "--include-roi",
-        action="store_true",
-        help="pool region-restricted analyses too; they can only report "
-        "coordinates inside the region they searched",
-    )
-    se.set_defaults(fn=_select)
 
     im = sub.add_parser(
         "id-map",

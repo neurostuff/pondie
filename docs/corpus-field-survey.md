@@ -1,7 +1,7 @@
 # What 1,817 records say about every field the extractor fills
 
 > Where this sits: [pipeline-architecture.md](pipeline-architecture.md) covers how a record is
-> produced, [normalization-pipelines.md](normalization-pipelines.md) how a field is normalized
+> produced, [normalization-pipelines.md](https://github.com/neurostuff/atlas-workflow/blob/main/docs/normalization/normalization-pipelines.md) how a field is normalized
 > once it exists. This is the survey that says *which* fields need it, measured rather than
 > guessed. Companion to [field-extraction-audit.md](field-extraction-audit.md), which asks
 > whether a value is recoverable from the page; this asks what shape the values arrived in.

@@ -144,5 +144,5 @@ defines, then a position -- in that order.
 
 A derived id is stable across re-extractions of the same paper. It is still paper-scoped:
 `grp_healthy_controls` in two papers are two different cohorts. Cross-paper identity needs
-a shared vocabulary, which is `docs/normalizing-across-papers.md`, and only `regions` and
+a shared vocabulary, which is atlas-workflow's `docs/normalization/normalizing-across-papers.md`, and only `regions` and
 `tasks` currently have one within reach.

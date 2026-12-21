@@ -78,17 +78,17 @@ is in the document beside it.
 | `benchmark/test_derive_direction.py` | rule coverage against direction gold | [deterministic-direction.md](deterministic-direction.md) |
 | `benchmark/test_direction_from_sign.py` | direction from the statistic's sign | [deterministic-direction.md](deterministic-direction.md) |
 | `passes/check_against_spacy.py` | our abbreviation miner vs scispacy's | [text-preprocessing-experiments.md](text-preprocessing-experiments.md) |
-| `passes/normalize_conditions.py` | conditions against MONDO/ONVOC | [normalizing-with-onvoc.md](normalizing-with-onvoc.md) |
-| `passes/normalize_tasks.py` | tasks against the Cognitive Atlas | [normalizing-with-onvoc.md](normalizing-with-onvoc.md) |
-| `passes/normalize_space.py` | coordinate space across a corpus | [normalizing-across-papers.md](normalizing-across-papers.md) |
+| `passes/normalize_conditions.py` | conditions against MONDO/ONVOC | [normalizing-with-onvoc.md](https://github.com/neurostuff/atlas-workflow/blob/main/docs/normalization/normalizing-with-onvoc.md) |
+| `passes/normalize_tasks.py` | tasks against the Cognitive Atlas | [normalizing-with-onvoc.md](https://github.com/neurostuff/atlas-workflow/blob/main/docs/normalization/normalizing-with-onvoc.md) |
+| `passes/normalize_space.py` | coordinate space across a corpus | [normalizing-across-papers.md](https://github.com/neurostuff/atlas-workflow/blob/main/docs/normalization/normalizing-across-papers.md) |
 | `passes/audit_field_extraction.py` | per-field surface locatability | [field-extraction-audit.md](field-extraction-audit.md) |
 | `passes/audit_queryability.py` | how much of a record a query can reach | [field-extraction-audit.md](field-extraction-audit.md) |
 | `passes/recheck_cells.py` | re-asking each contrast's sign alone | [extraction-workflow-experiments.md](extraction-workflow-experiments.md) |
 | `passes/repair_model_graph.py` | model-assisted repair of 53 references | [interaction-simple-effects.md](interaction-simple-effects.md) |
 
-The three normalization probes are superseded rather than merely rejected: `pondie.normalization`
-is the productionised form, one module per field, reached by `pondie normalize <field>`.
-[normalization-pipelines.md](normalization-pipelines.md) is why a field's shape and not the
+The three normalization probes are superseded rather than merely rejected: atlas-workflow's `normalization`
+(moved from `pondie.normalization`) is the productionised form, one module per field, reached by `atlas-workflow normalize <field>`.
+[normalization-pipelines.md](https://github.com/neurostuff/atlas-workflow/blob/main/docs/normalization/normalization-pipelines.md) is why a field's shape and not the
 corpus decides the method.
 
 ## Exact duplicates

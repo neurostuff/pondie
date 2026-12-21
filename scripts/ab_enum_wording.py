@@ -30,7 +30,7 @@ from pathlib import Path
 
 sys.path.insert(0, "/home/jdkent/projects/StudyIESchema/pondie")
 from pondie.formats import values
-from pondie.normalization._records import iter_records
+from pondie.formats.records import iter_records
 
 S = Path(__file__).parent
 R = "/home/jdkent/projects/autonima-results/experiments/record_arms/records"

@@ -22,7 +22,7 @@ from pondie.extraction.record import rules
 from pondie.extraction.record.rules import model_index, terms_in_scope
 from pondie.formats import values
 from pondie.formats.values import iter_fields
-from pondie.normalization._records import iter_records
+from pondie.formats.records import iter_records
 from pondie.schema import reader
 from study_schema.keys import normalize_name
 

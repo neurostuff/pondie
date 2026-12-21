@@ -1,6 +1,5 @@
 """A record carries no language or publication type; a criterion on them reads the parse."""
 
-import importlib.util
 import json
 import shutil
 import sys
@@ -16,11 +15,6 @@ STUDY = "gx2zzUbbydf9"
 PMID = "34411741"
 ROOT = Path(__file__).resolve().parents[1]
 
-spec = importlib.util.spec_from_file_location(
-    "query_metaanalyses", ROOT / "scripts" / "query_metaanalyses.py"
-)
-queries = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(queries)
 
 sys.path.insert(0, str(ROOT / "experiments" / "stage-ablation"))
 import score  # noqa: E402
@@ -46,27 +40,6 @@ def test_a_bibliography_of_an_older_contract_raises(tmp_path):
     path.write_text(json.dumps(raw))
     with pytest.raises(ValueError, match="license"):
         publication_facts(STUDY, tmp_path)
-
-
-def test_english_answers_from_the_joined_language():
-    record = {"local_id": STUDY}
-    assert queries.english(record) is None
-    assert queries.english({**record, **publication_facts(STUDY, CORPUS)}) is True
-
-
-def test_main_joins_by_the_records_local_id_not_its_file_name(tmp_path, monkeypatch):
-    run = tmp_path / "proj"
-    run.mkdir()
-    (run / f"{PMID}.extraction.json").write_text(json.dumps({"local_id": STUDY}))
-    bench = tmp_path / "bench"
-    bench.mkdir()
-    (bench / "included_studies.csv").write_text("meta_pmid,study_pmid\n")
-    seen = {}
-    monkeypatch.setattr(queries, "QUERIES", {"1": ("proj", [("English", seen.update)])})
-    monkeypatch.setattr("sys.argv", ["q", "--records", str(run / "*.extraction.json"),
-                                     "--bench", str(bench), "--corpus", str(CORPUS)])
-    queries.main()
-    assert seen["language"] == ["eng"]
 
 
 def test_the_scorer_loads_each_record_with_its_papers_facts(tmp_path):

@@ -53,12 +53,12 @@ _SCALAR_WRAPPERS = {"integer": "ExtractedInteger", "float": "ExtractedNumber",
 MODEL_EXTRACTED = "model_extracted"
 DETERMINISTIC = "deterministic"
 
-#: Slots the record marks `deterministic` that pondie fills on the wrapped form, so the
+#: Slots the record marks `deterministic` that code fills on the wrapped form, so the
 #: stages carry them although no pass extracts them. `mirror_of` is rebuilt by
-#: `build_record.mirror_withheld`, `is_healthy` derived from `medical_condition` by
-#: `pondie.normalization.is_healthy`, and `other_characteristics` written by
-#: `pondie.normalization.population_characteristics`. Hidden, the validator reported each as
-#: an unknown attribute: 36 findings for `mirror_of`, 4,133 groups for `is_healthy`.
+#: `build_record.mirror_withheld`; `is_healthy` (from `medical_condition`) and
+#: `other_characteristics` are filled when atlas-workflow normalizes the record, and a record
+#: carrying them must still validate here. Hidden, the validator reported each as an unknown
+#: attribute: 36 findings for `mirror_of`, 4,133 groups for `is_healthy`.
 PONDIE_FILLS = frozenset({("Analysis", "mirror_of"), ("Group", "is_healthy"),
                           ("Group", "other_characteristics")})
 

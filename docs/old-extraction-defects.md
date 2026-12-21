@@ -35,7 +35,7 @@ one literal `"male_count:null,"`.
 **26.4% of extracted diagnoses state an absence** — 9,551 of 36,154, by
 `vocabularies.phrases.triage`. The scan reuses that function rather than re-deriving the
 judgement, so a value this repo already calls `NO_CONDITION` is not counted as a disease
-here either; [condition-normalization.md](condition-normalization.md) is where the rule
+here either; [condition-normalization.md](https://github.com/neurostuff/atlas-workflow/blob/main/docs/normalization/condition-normalization.md) is where the rule
 comes from and reports 22% on the smaller corpus it was measured against.
 
 ## Defects the 100 were drawn for

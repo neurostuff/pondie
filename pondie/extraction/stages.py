@@ -1288,30 +1288,13 @@ class Build(_Base):
             parse=paper.parse if paper.parse.is_file() else None,
             table_map=table_ids(paper),
         )
-        # The deterministic slots, after the merge and before the record is written: each
-        # is code's answer and overwrites whatever the model said, so the two cannot
-        # disagree. Storage marks them `deterministic` and nothing ran them until now.
-        from pondie import normalization
-
-        derived = normalization.apply_derived(record)
-        # The third pass, after the value and its evidence: each field's normalizers write
-        # their reading into its `normalized` sidecar, beside the source's wording.
-        normalized = normalization.apply_normalized(record)
-
         out = self.produces(paper, settings)
         out.parent.mkdir(parents=True, exist_ok=True)
         sidecar.write(out, record)
 
-        filled = ", ".join(
-            f"{name}={tally.get('set', tally.get('moved', 0))}"
-            for name, tally in derived.items()
-            if tally.get("set") or tally.get("moved")
-        )
-        read = ", ".join(f"{name}={tally['set']}" for name, tally in normalized.items()
-                         if tally.get("set"))
-        notes = [f"derived: {filled or 'nothing to fill'}",
-                 f"normalized: {read or 'nothing to read'}"]
-        notes.append(f"repairs: {', '.join(report.repair_log.fired()) or 'none fired'}")
+        # Normalizing across papers (is_healthy, other_characteristics, the `normalized`
+        # entries) is atlas-workflow's `normalize`, run over the written records.
+        notes = [f"repairs: {', '.join(report.repair_log.fired()) or 'none fired'}"]
         if report.warrant.unresolved:
             notes.append(
                 f"{len(report.warrant.unresolved)} quote(s) did not resolve, leaving "
