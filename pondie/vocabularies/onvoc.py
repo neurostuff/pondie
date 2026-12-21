@@ -1,7 +1,7 @@
 """Map a record's own wording onto shared vocabularies, without changing the record.
 
 The storage schema deliberately binds no subject-matter vocabulary: values are the
-source's own words, and `neuroimaging-study-storage.yaml` says mapping them onto ONVOC or
+source's own words, and `neuroimaging-study.yaml` says mapping them onto ONVOC or
 the Cognitive Atlas "is a later stage that reads the free text and its evidence
 sentences". This is that stage.
 

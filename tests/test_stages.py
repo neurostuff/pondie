@@ -20,6 +20,10 @@ from pondie.extraction.stages import table_ids
 from pondie.formats import record_links
 
 from conftest import write_parse
+from jsonschema import Draft202012Validator
+from study_schema import jsonschema as study_jsonschema
+
+from pondie.schema import sidecar
 
 
 class Recorder:
@@ -396,14 +400,21 @@ def test_build_writes_a_record_that_can_be_validated(tmp_path, monkeypatch):
     payloads = tmp_path / "payloads" / paper.study_id
     payloads.mkdir(parents=True)
     (payloads / "satisfy.json").write_text(
-        json.dumps({"study": {"description": "a study"}, "groups": [{"local_id": "g1"}]})
+        json.dumps({"study": {"description": "a study"}, "groups": [{"local_id": "g1", "name": "adults"}]})
     )
     settings = _settings(tmp_path, stages=(StageName.build,))
 
     report = run([paper], settings, Recorder())
     assert report.failures == (), report.papers[0].failed
 
-    record = json.loads((settings.records / "S1.extraction.json").read_text())
+    written = json.loads((settings.records / "S1.extraction.json").read_text())
+    # The file is the study record: values in place, evidence in the root list, and valid
+    # against the published JSON Schema as written.
+    assert isinstance(written["evidence"], list)
+    assert not any(sidecar.is_wrapped(value) for value in written.values())
+    checker = Draft202012Validator(study_jsonschema.load("study-record"))
+    assert [error.message for error in checker.iter_errors(written)] == []
+    record = sidecar.to_working(written)
     # Flat, the shape every consumer and every fixture already reads. The merge-only Build
     # wrapped the body in {"study": ...}, which no reader of a record expects.
     assert record["local_id"] == "S1"
@@ -557,7 +568,7 @@ def test_the_withheld_half_is_mirrored_back_into_the_record(tmp_path):
     report = run([paper], settings, Recorder())
     assert report.failures == (), report.papers[0].failed
 
-    record = json.loads((settings.records / "S1.extraction.json").read_text())
+    record = sidecar.read(settings.records / "S1.extraction.json")
     mirrored = [a for a in record["analyses"] if a.get("mirror_of")]
     assert len(mirrored) == 1, "the withheld half is one analysis, rebuilt by arithmetic"
 

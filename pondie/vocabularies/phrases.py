@@ -39,7 +39,7 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from study_schema.models.storage import RiskBasis
+from study_schema.models.record import RiskBasis
 
 from pondie.normalization import _negation as negation
 from pondie.vocabularies.folding import fold

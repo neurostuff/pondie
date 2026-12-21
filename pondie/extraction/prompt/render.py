@@ -47,7 +47,7 @@ REPO = paths.REPO
 #: The schema is a submodule of this repository, not the parent directory this
 #: module used to sit in.
 EXTRACTION_SCHEMA = schema.EXTRACTION
-README = schema.ROOT / "extraction-readme.md"
+README = schema.GUIDES / "extraction-readme.md"
 
 # Payload keys merge_payloads() accepts are read from the schema through the same
 # function build_record uses -- `schema.entity_lists()`, called where it is needed rather
@@ -879,11 +879,11 @@ def requirements_block(declared: Mapping[str, Any]) -> str:
 
 #: Sections of the conventions the extractor cannot act on, dropped before the prompt.
 #: `## 1` gates papers on PubMed metadata before any text is read, so a model shown a paper
-#: has already passed it; `## 4` is the extraction-to-storage mapper's contract, and every
+#: has already passed it; `## 4` says what ingestion fills in, and every
 #: field it describes is `deterministic` and therefore absent from the rendered schema. Both
 #: are here for a maintainer. `## 5` stays: it tells an extractor which facts have no slot,
 #: so it does not go hunting for one.
-_SKIP_SECTIONS = ("## 1. Gates", "## 4. Mapper responsibilities")
+_SKIP_SECTIONS = ("## 1. Gates", "## 4. What ingestion fills in")
 
 
 def conventions() -> str:

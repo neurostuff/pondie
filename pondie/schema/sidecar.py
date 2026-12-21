@@ -8,6 +8,14 @@ remainder moves to the root `evidence` list (and `normalized` list), keyed by th
 
     to_record(wrapped)   the record pondie writes
     from_record(record)  the wrapped form back, for stages that still read wrappers
+    read(path)           a record file as the wrapped form, whichever way it was written:
+                         every value a wrapper, every definition list present
+    write(path, wrapped) the record, as every record file is written
+
+`from_record` leaves a wrapped document as it is, so `read` takes a file from before
+study-schema 0.3 as readily as one after. `to_record` keeps the evidence entries a document
+already has at its root and adds the wrappers' entries by path, a wrapper's replacing an
+entry for the same path, so converting twice is converting once.
 
 `from_record(to_record(r))` gives back `r` except for what the record does not carry: the
 wrapper's `evidence.status`, which `sets` already says (`present` when there are sets,
@@ -18,6 +26,8 @@ extracted nor stated `not_reported`.
 from __future__ import annotations
 
 import copy
+import json
+from pathlib import Path
 from typing import Any
 
 #: The ten definition lists a record must state, `[]` when the paper has none.
@@ -81,9 +91,15 @@ def to_record(wrapped: dict) -> dict:
     record = walk(copy.deepcopy(wrapped), "")
     for name in ROOT_LISTS:
         record.setdefault(name, [])
-    record["evidence"] = evidence
-    if normalized:
-        record["normalized"] = normalized
+    wrapped_paths = {entry["path"] for entry in evidence}
+    kept = [e for e in wrapped.get("evidence") or [] if e.get("path") not in wrapped_paths]
+    record["evidence"] = kept + evidence
+    normalized_paths = {entry["path"] for entry in normalized}
+    kept_normalized = [
+        n for n in wrapped.get("normalized") or [] if n.get("path") not in normalized_paths
+    ]
+    if kept_normalized or normalized:
+        record["normalized"] = kept_normalized + normalized
     return record
 
 
@@ -135,4 +151,76 @@ def from_record(record: dict) -> dict:
     return wrapped
 
 
-__all__ = ["ROOT_LISTS", "from_record", "is_wrapped", "to_record"]
+def wrap_bare(document: dict, schema=None) -> dict:
+    """Wrap every bare value in a slot the working schema wraps, in place.
+
+    The record lets a model-extracted value stand with no evidence entry: it was extracted
+    and no span was found for it, which the wrapper says as `evidence.status: not_found`.
+    `from_record` wraps only the slots that have an entry, so this finishes the job for a
+    stage that reads every value as a wrapper. `value_source` is left unstated, as the
+    record left it.
+    """
+    from pondie.extraction.record import walk
+    from pondie.schema import reader, working
+
+    schema = schema or reader.load(working.tree())
+    for slot in list(walk.fields(document, schema)):
+        if slot.value is None or is_wrapped(slot.value):
+            continue
+        slot.owner[slot.key] = {
+            "extraction_status": "extracted",
+            "value": slot.value,
+            "evidence": {"status": "not_found"},
+        }
+    return document
+
+
+def to_working(document: dict, schema=None) -> dict:
+    """A record document, from a file of either era, as the wrapped working form.
+
+    A file written before study-schema 0.3 may leave out a definition list the paper had
+    nothing for: the old compact form dropped every `[]`. The record requires the ten lists,
+    so a missing one is read as `[]`, which is what the old writer meant by leaving it out.
+    """
+    from pondie.extraction.record import walk
+    from pondie.schema import reader, working
+
+    schema = schema or reader.load(working.tree())
+    document = from_record(document)
+    for name in ROOT_LISTS:
+        document.setdefault(name, [])
+    # A null is an absent slot. The study record's own model writes one for every slot it
+    # has, the deterministic ones too, and the working schema does not declare those.
+    for entity in list(walk.entities(document, schema)):
+        declared = schema.attributes(entity.class_name) or {}
+        for key in [k for k, v in entity.node.items() if v is None and k not in declared]:
+            del entity.node[key]
+    return wrap_bare(document, schema)
+
+
+def read(path: Path | str, schema=None) -> dict:
+    """A record file as the wrapped working form; see `to_working`."""
+    return to_working(json.loads(Path(path).read_text(encoding="utf-8")), schema)
+
+
+def dumps(wrapped: dict) -> str:
+    """The record text pondie writes for a wrapped record."""
+    return json.dumps(to_record(wrapped), indent=1, ensure_ascii=False) + "\n"
+
+
+def write(path: Path | str, wrapped: dict) -> None:
+    """Write a wrapped record to `path` as the study record."""
+    Path(path).write_text(dumps(wrapped), encoding="utf-8")
+
+
+__all__ = [
+    "ROOT_LISTS",
+    "dumps",
+    "from_record",
+    "is_wrapped",
+    "to_working",
+    "read",
+    "to_record",
+    "wrap_bare",
+    "write",
+]

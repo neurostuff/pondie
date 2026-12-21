@@ -43,6 +43,7 @@ from pondie.extraction.evidence import cited
 from pondie.extraction.prompt import preprocess, render, reply_schema, worked
 from pondie.formats import coordinate_parse, table_parse, text_index, values
 from pondie.schema import reader
+from pondie.schema import sidecar
 
 log = logging.getLogger("pondie")
 
@@ -165,10 +166,11 @@ def prompt_digest() -> str:
     sources = [
         Path(render.__file__),
         Path(worked.__file__),
-        schema.ROOT / "extraction-readme.md",
-        schema.ROOT / "representing-models.md",
-        schema.LINKML / "extraction-deviations.yaml",
-        *sorted((schema.LINKML / "neuroimaging-study-extraction").glob("*.yaml")),
+        schema.GUIDES / "extraction-readme.md",
+        schema.GUIDES / "representing-models.md",
+        # The working schema, whose descriptions are the instructions: projected from the
+        # study record, so its files change when the record or pondie's additions do.
+        *sorted(schema.EXTRACTION.parent.rglob("*.yaml")),
     ]
     return pipeline.digest_of(
         {
@@ -1290,7 +1292,7 @@ class Build(_Base):
 
         out = self.produces(paper, settings)
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(json.dumps(record, indent=1, ensure_ascii=False) + "\n")
+        sidecar.write(out, record)
 
         filled = ", ".join(
             f"{name}={tally.get('set', tally.get('moved', 0))}"
@@ -1374,7 +1376,7 @@ class Repair(_Base):
                 study_id=paper.study_id,
                 reason="no record to repair; build did not produce one",
             )
-        record = json.loads(record_path.read_text())
+        record = sidecar.read(record_path)
         kept = settings.records.parent / "unrepaired" / f"{paper.study_id}.extraction.json"
         if not kept.is_file():
             kept.parent.mkdir(parents=True, exist_ok=True)
@@ -1410,7 +1412,7 @@ class Repair(_Base):
             iterations=settings.repair_iterations,
             effort=settings.effort_for(self.name),
         )
-        record_path.write_text(json.dumps(record, indent=1, ensure_ascii=False) + "\n")
+        sidecar.write(record_path, record)
         out = self.produces(paper, settings)
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(

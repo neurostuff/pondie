@@ -136,8 +136,8 @@ ns-pond's `acquisition_modality` normalizer (ns-pond#228) wrote a second reading
 slot, with wider rules; two entries could disagree (a lexical `MRI` beside a measure-refined
 `fMRI`), so its rules moved here (James, 2026-11-23) and ns-pond reads this entry.
 
-**Values from study_schema, not retyped.** `VALUES` is `study_schema.models.storage.Modality`
-and `PARENT` is `value_parents("storage-study", "Modality")`, so a value added there (MRS,
+**Values from study_schema, not retyped.** `VALUES` is `study_schema.models.record.Modality`
+and `PARENT` is `value_parents("study-record", "Modality")`, so a value added there (MRS,
 iEEG, CT and physiological came in study_schema#61) cannot be missing here. No `OTHER`: the
 vocabulary already has `other`, and a second value meaning the same thing would be two
 spellings of one answer.

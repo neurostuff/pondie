@@ -16,6 +16,7 @@ from typing import Iterator
 #: appended to the path, so the import resolves the same from anywhere.
 from pondie import paths
 from pondie.formats.values import NOT_REPORTED, value_of
+from pondie.schema import sidecar
 
 __all__ = ["NOT_REPORTED", "edit_records", "iter_records", "strings_at", "value_of"]
 
@@ -33,7 +34,7 @@ def iter_records(patterns: tuple[str, ...] = DEFAULT) -> Iterator[tuple[str, dic
             continue
         body = body.get("study") or body
         if isinstance(body, dict):
-            yield Path(path).name.split(".")[0], body
+            yield Path(path).name.split(".")[0], sidecar.to_working(body)
 
 
 def edit_records(patterns: tuple[str, ...] = DEFAULT) -> Iterator[tuple[str, dict]]:
@@ -48,11 +49,17 @@ def edit_records(patterns: tuple[str, ...] = DEFAULT) -> Iterator[tuple[str, dic
             document = json.loads(Path(path).read_text())
         except Exception:  # noqa: BLE001 -- a truncated record is not a reason to stop
             continue
-        body = document.get("study") or document
+        nested = "study" in document
+        body = document["study"] if nested else document
         if not isinstance(body, dict):
             continue
+        body = sidecar.to_working(body)
         yield Path(path).name.split(".")[0], body
-        Path(path).write_text(json.dumps(document, indent=1, ensure_ascii=False) + "\n")
+        if nested:
+            document["study"] = sidecar.to_record(body)
+            Path(path).write_text(json.dumps(document, indent=1, ensure_ascii=False) + "\n")
+        else:
+            sidecar.write(path, body)
 
 
 def strings_at(body: dict, path: str) -> list[str]:

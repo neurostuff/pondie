@@ -12,7 +12,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from study_schema.models import extraction
+from study_schema.models import record
 
 from pondie.normalization.medical_condition import Link, annotate
 
@@ -27,9 +27,9 @@ def _v(value):
 
 
 def _valid(wrapper: dict) -> None:
-    """Every entry is a `Normalization` the PR-branch model accepts."""
+    """Every entry is a `Normalization` the study record accepts, once it is keyed by path."""
     for entry in wrapper["normalized"]:
-        extraction.Normalization.model_validate(entry)
+        record.Normalization.model_validate({"path": "groups[0].medical_condition", **entry})
 
 
 def test_a_comorbid_item_gets_an_entry_per_head_and_vocabulary():

@@ -33,16 +33,11 @@ jobs:
       # Plural folding; the lexical-layer test needs the corpus.
       - run: python -m nltk.downloader wordnet
 
-      - name: Generated extraction schema is current
-        run: python -m pondie.schema.generate --check
-      - name: Field provenance
-        run: python -m pondie.schema.checks.field_provenance
+      # The working schema is projected at run time from the study record, so there is no
+      # generated tree to check; field provenance and parameter priorities are study-schema's
+      # own tests now. What is left to check here is that both load as LinkML.
       - name: LinkML well-formed
         run: python -m pondie.schema.checks.linkml
-      - name: Extraction-to-storage map
-        run: python -m pondie.schema.checks.extraction_to_storage_map
-      - name: Parameter priorities
-        run: python -m pondie.schema.checks.storage_parameter_priorities
 
       # The MONDO bridge tests read this release. The PURL redirects to the versioned
       # release URL, which keys the cache so a new release is fetched.

@@ -7,7 +7,7 @@ groups). The reading needs no vocabulary release: it is triage.
 from __future__ import annotations
 
 import pytest
-from study_schema.models.storage import ConditionRole, RiskBasis
+from study_schema.models.record import ConditionRole, RiskBasis
 
 from pondie.normalization import medical_condition as mc
 from pondie.normalization.is_healthy import derive

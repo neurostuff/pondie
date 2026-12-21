@@ -1,52 +1,52 @@
-"""Project the storage schema into the extraction schema.
+"""Project the study record into pondie's working schema, the one its stages read and write.
 
-The two schemas describe the same records. Storage holds typed, normalized values; the
-extraction schema holds what a language model read off the page, each value wrapped in an
-`ExtractedValue` carrying its evidence. Everything else -- which classes exist, what they
-are called, which slots they have, how they nest -- is meant to be identical, so that the
-extraction-to-storage map is an identity map with a short list of exceptions rather than a
-second description of the domain.
-
-Identical is easier to assert than to maintain, so the extraction schema is generated:
-
-    neuroimaging-study-storage.yaml    ->  neuroimaging-study-extraction.yaml
-    neuroimaging-study-storage/*.yaml  ->  neuroimaging-study-extraction/*.yaml
+study-schema publishes one record (`neuroimaging-study.yaml`): values in place, evidence in a
+root list keyed by slot path. pondie's stages still pass a wrapped form, where every
+model-extracted value is an `ExtractedValue` carrying its own evidence, and that form is this
+projection. It is pondie's, not a contract: `pondie.schema.sidecar` converts it to the record
+pondie writes and back.
 
 The projection is mechanical:
 
   * attributes marked `model_extracted` are kept; `deterministic` ones are dropped,
     because code fills them -- an API lookup, a derivation, a generated identifier
-  * `id` becomes `local_id`: extraction assigns document-local keys, and the storage
-    identifier is minted at ingestion
   * a scalar or enum range becomes the matching `ExtractedValue` subtype. The enum
-    wrappers are generated here, one per vocabulary, and keep the storage range exactly:
+    wrappers are generated here, one per vocabulary, and keep the record's range exactly:
     a bare enum stays closed, an `any_of: [<Enum>, string]` keeps its escape hatch
   * a multivalued scalar becomes one wrapper holding a list, not a list of wrappers --
     the list usually comes from one sentence and one evidence record covers it
+  * a `recommended` slot -- answered with a value or `not_reported` -- is required here:
+    the wrapper is how this form says `not_reported`
   * a class range is left alone. Inlined stays inlined and recurses; a plain reference
-    resolves through LinkML's identifier, which is the `local_id` string
-  * scalar constraints, rules, and unique keys do not survive the wrapper and are
-    reported rather than silently dropped
+    resolves through the `local_id`
+  * the record's evidence mixin and `stable_id` slot are not projected; scalar
+    constraints, rules, and unique keys do not survive the wrapper and are reported
 
-Anything that is not mechanical lives in extraction-deviations.yaml, in two parts.
-`required_additions` holds what extraction has and storage cannot -- pipeline provenance,
-the document section index. `deviations` holds shape changes made because they measurably
-help extraction, and starts empty: the baseline is the projection, and every departure
-from it has to earn its place against data.
+What is not mechanical is pondie's, in two files beside this one: `extraction-evidence.yaml`,
+the wrapper types, and `additions.yaml`, the run provenance, section index, `stable_id`s and
+the three slots the record calls deterministic that pondie fills while extracting.
 
-The generated tree is committed. Run with --check to fail when it is out of date.
+Nothing is committed. `tree()` writes the projection into a cache directory named by a hash
+of its inputs and returns it, so every process reads the same files and a change to the
+record or to these files makes a new one:
+
+    python -m pondie.schema.working [DIRECTORY]   # write it somewhere to read it
 """
 
 from __future__ import annotations
 
 import argparse
-import sys
+import hashlib
+import os
+import shutil
+import tempfile
 from collections.abc import Mapping, Sequence
+from functools import lru_cache
 from pathlib import Path
 
 import yaml
 
-from pondie.schema import LINKML, STORAGE
+from pondie.schema import LINKML, RECORD
 from pondie.schema.authoring import (
     load_yaml,
     IN_SUBSET,
@@ -59,12 +59,13 @@ from pondie.schema.authoring import (
     subclasses_of,
 )
 
-SOURCE_ENTRYPOINT = STORAGE
-SOURCE_MODULES = LINKML / "neuroimaging-study-storage"
-SOURCE_STEM = "neuroimaging-study-storage"
+SOURCE_ENTRYPOINT = RECORD
+SOURCE_MODULES = LINKML / "neuroimaging-study"
+SOURCE_STEM = "neuroimaging-study"
 TARGET_STEM = "neuroimaging-study-extraction"
-DEVIATIONS = LINKML / "extraction-deviations.yaml"
-EVIDENCE_SCHEMA = LINKML / "extraction-evidence.yaml"
+HERE = Path(__file__).resolve().parent
+DEVIATIONS = HERE / "additions.yaml"
+EVIDENCE_SCHEMA = HERE / "extraction-evidence.yaml"
 
 #: The subset naming attributes a language model reads out of the paper.
 EXTRACTED_SUBSET = "model_extracted"
@@ -100,14 +101,13 @@ UNWRAPPABLE_CONSTRAINTS = ("minimum_value", "maximum_value", "pattern", "equals_
 #: Class keys that constrain slot values and so meet the same fate.
 UNWRAPPABLE_CLASS_KEYS = ("rules", "unique_keys")
 
+#: Class keys that bring in the record's own machinery: the evidence mixin (`evidence`,
+#: `normalized`, `extraction_metadata` at the root) and the shared `stable_id` slot. The
+#: wrapper carries evidence here, and `additions.yaml` declares the rest the old way.
+RECORD_ONLY_CLASS_KEYS = ("mixins", "slots")
+
 BANNER = """\
-# GENERATED FILE -- DO NOT EDIT.
-#
-# Produced by pondie.schema.generate from {source} and
-# extraction-deviations.yaml. Change the storage schema or the deviations and
-# regenerate:
-#
-#     python3 -m pondie.schema.generate
+# GENERATED BY pondie.schema.working FROM {source} -- NOT COMMITTED, NOT A CONTRACT.
 #
 """
 
@@ -378,6 +378,10 @@ def project_attribute(
             continue
         if key in ("range", "any_of"):
             continue
+        if key == "recommended":
+            # Answered with a value or `not_reported`, and here the wrapper says which.
+            output["required"] = True
+            continue
         output[key] = naturalize(value)
 
     if attribute.get("identifier") is True:
@@ -433,6 +437,8 @@ def project_class(
             continue
         if key in UNWRAPPABLE_CLASS_KEYS:
             report.dropped_class_keys.append(f"{class_name}: {key}")
+            continue
+        if key in RECORD_ONLY_CLASS_KEYS:
             continue
         if key == "attributes":
             continue
@@ -619,7 +625,7 @@ def load_source() -> tuple[dict, dict[str, dict], dict]:
     entrypoint = load_yaml(SOURCE_ENTRYPOINT)
     modules: dict[str, dict] = {}
     for item in entrypoint.get("imports") or ():
-        if not isinstance(item, str) or ":" in item:
+        if not isinstance(item, str) or ":" in item or not item.startswith(f"{SOURCE_STEM}/"):
             continue
         module_name = Path(item).name
         if module_name == SUBSETS_MODULE:
@@ -745,10 +751,10 @@ def describe(documents: Mapping[str, dict], report: Report) -> list[str]:
         lines.append("  class constructs that constrain slot values:")
         lines.extend(f"    - {item}" for item in report.dropped_class_keys)
     if report.applied_deviations:
-        lines.append("  applied from extraction-deviations.yaml:")
+        lines.append("  applied from additions.yaml:")
         lines.extend(f"    - {item}" for item in report.applied_deviations)
     else:
-        lines.append("  applied from extraction-deviations.yaml: none")
+        lines.append("  applied from additions.yaml: none")
     return lines
 
 
@@ -757,57 +763,72 @@ def describe(documents: Mapping[str, dict], report: Report) -> list[str]:
 # --------------------------------------------------------------------------------------
 
 
-def generated_paths() -> list[Path]:
-    directory = LINKML / TARGET_STEM
-    paths = [LINKML / f"{TARGET_STEM}.yaml"]
-    if directory.is_dir():
-        paths.extend(sorted(directory.glob("*.yaml")))
-    return paths
+def render() -> dict[str, str]:
+    """The working schema as `relative path -> YAML text`, wrapper module included."""
+    documents, _ = build_output()
+    texts = {path: dump_schema(document, SOURCE_ENTRYPOINT.name) for path, document in documents.items()}
+    texts["extraction-evidence.yaml"] = EVIDENCE_SCHEMA.read_text(encoding="utf-8")
+    return texts
+
+
+def _fingerprint() -> str:
+    """A hash of every input the projection reads, so a cached tree is never stale."""
+    digest = hashlib.sha256()
+    inputs = [SOURCE_ENTRYPOINT, *sorted(SOURCE_MODULES.glob("*.yaml")), DEVIATIONS, EVIDENCE_SCHEMA, Path(__file__)]
+    for path in inputs:
+        digest.update(path.name.encode())
+        digest.update(path.read_bytes())
+    return digest.hexdigest()[:16]
+
+
+def cache_root() -> Path:
+    override = os.environ.get("PONDIE_CACHE_DIR")
+    base = Path(override) if override else Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "pondie"
+    return base / "working-schema"
+
+
+def write(directory: Path) -> Path:
+    """Write the working schema into `directory`; returns its entry point."""
+    directory.mkdir(parents=True, exist_ok=True)
+    for path, text in render().items():
+        target = directory / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+    return directory / f"{TARGET_STEM}.yaml"
+
+
+@lru_cache(maxsize=1)
+def tree() -> Path:
+    """The working schema's entry point, written to the cache on first use.
+
+    Written into a temporary sibling and renamed, so a process reading the cache never
+    sees a half-written tree.
+    """
+    directory = cache_root() / _fingerprint()
+    entry = directory / f"{TARGET_STEM}.yaml"
+    if entry.is_file():
+        return entry
+    directory.parent.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(dir=directory.parent, prefix=".partial-"))
+    write(staging)
+    try:
+        staging.rename(directory)
+    except OSError:
+        # Another process finished first; its tree is the same bytes.
+        shutil.rmtree(staging, ignore_errors=True)
+    return entry
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument(
-        "--check",
-        action="store_true",
-        help="Fail if the committed tree differs from what would be generated.",
-    )
+    parser.add_argument("directory", nargs="?", type=Path, help="Write the tree here instead of the cache.")
     parser.add_argument("--quiet", action="store_true", help="Suppress the projection report.")
     arguments = parser.parse_args(argv)
-
-    documents, report = build_output()
-    texts = {
-        path: dump_schema(document, SOURCE_ENTRYPOINT.name) for path, document in documents.items()
-    }
-
     if not arguments.quiet:
+        documents, report = build_output()
         print("\n".join(describe(documents, report)))
-
-    expected = {LINKML / path: text for path, text in texts.items()}
-    if arguments.check:
-        stale = [
-            path
-            for path, text in expected.items()
-            if not path.is_file() or path.read_text(encoding="utf-8") != text
-        ]
-        orphaned = [path for path in generated_paths() if path not in expected]
-        if stale or orphaned:
-            for path in stale:
-                print(f"out of date: {path.relative_to(LINKML)}", file=sys.stderr)
-            for path in orphaned:
-                print(f"no longer generated: {path.relative_to(LINKML)}", file=sys.stderr)
-            print("Run: python3 -m pondie.schema.generate", file=sys.stderr)
-            return 1
-        print("Generated extraction schema is up to date.")
-        return 0
-
-    for path in generated_paths():
-        if path not in expected:
-            path.unlink()
-    for path, text in expected.items():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
-    print(f"Wrote {len(expected)} files.")
+    entry = write(arguments.directory) if arguments.directory else tree()
+    print(entry)
     return 0
 
 

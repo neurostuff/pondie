@@ -78,7 +78,7 @@ _empty = values.blank
 
 @functools.lru_cache(maxsize=None)
 def record(referent: str) -> Mapping[str, Any]:
-    import json
+    from pondie.schema import sidecar
 
     path = REFERENTS / f"{referent}.extraction.json"
     if not path.exists():
@@ -86,7 +86,7 @@ def record(referent: str) -> Mapping[str, Any]:
             f"worked model cites referent {referent!r}, which is not in {REFERENTS}. The "
             "examples are projected from the records, so a missing record is a missing example."
         )
-    return json.loads(path.read_text(encoding="utf-8"))
+    return sidecar.read(path)
 
 
 def _pick(source: Mapping[str, Any], slots: Sequence[str]) -> dict[str, Any]:

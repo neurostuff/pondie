@@ -28,6 +28,7 @@ from pondie.normalization.contrasts import treatment_contrasts  # noqa: E402
 # the eight field modules. It maps a whole corpus; they each map one field.
 from pondie.vocabularies import onvoc
 from pondie.vocabularies.abbreviations import Abbreviations  # noqa: E402
+from pondie.schema import sidecar
 
 
 def _vocabulary_digest(vocabularies: Mapping[str, Any], store: Any) -> str:
@@ -170,7 +171,7 @@ def main() -> int:
         rather than the corpus store, which expands nothing for anybody. See
         docs/condition-normalization.md.
         """
-        record = json.loads(path.read_text(encoding="utf-8"))
+        record = sidecar.read(path)
         study = path.name.split(".")[0]
         store = None
         if args.texts:

@@ -1,7 +1,7 @@
 # Normalizing records so one query can cross papers
 
 A record keeps the paper's own words. That is deliberate --
-`neuroimaging-study-storage.yaml` says so, and adds that mapping those words onto ONVOC or
+`neuroimaging-study.yaml` says so, and adds that mapping those words onto ONVOC or
 the Cognitive Atlas "is a later stage that reads the free text and its evidence
 sentences". This is that stage, and it is a separate layer on purpose: a mapping is an
 assertion *about* a record, and writing it into the field would destroy the thing that

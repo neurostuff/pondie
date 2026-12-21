@@ -6,9 +6,14 @@ line of Python that reads it, so there is one implementation of "what a record i
 in one place.
 
     pondie.schema.reader     READ the schema: classes, slots, ranges, what a slot means
-    pondie.schema.generate   the extraction schema, projected from the storage schema
-    pondie.schema.checks     what has to hold for the two schemas to agree
-    pondie.schema.authoring  read the YAML as YAML, for the two above
+    pondie.schema.working    the wrapped working schema, projected from the study record
+    pondie.schema.sidecar    convert a wrapped record to the study record and back
+    pondie.schema.checks     what has to hold for the record and pondie to agree
+    pondie.schema.authoring  read the YAML as YAML, for the projection and the checks
+
+study-schema 0.3 publishes one record, `RECORD` (also `STORAGE`, the name the stages use for
+"the schema the record is checked against"). `EXTRACTION` is the working schema: projected
+on first use into a cache directory, since nothing commits it.
 
 `reader` is the one every consumer wants. It answers through LinkML's own `SchemaView`
 rather than by walking the documents, so inheritance, `slot_usage` and `default_range` are
@@ -19,7 +24,7 @@ consumer of a record has no reason to.
 `ROOT` is resolved rather than imported, because the schema is no longer a Python
 distribution to anchor on. `PONDIE_SCHEMA_DIR` wins when set -- that is how a caller points at
 a different checkout -- and the submodule beside this package is the default. Neither is
-trusted: a directory without the storage schema in it is reported here, by name, rather than
+trusted: a directory without the study record in it is reported here, by name, rather than
 as a missing-file error from whichever module happened to read first.
 """
 
@@ -38,8 +43,7 @@ def _root() -> Path:
         else Path(__file__).resolve().parents[2] / "study_schema"
     )
     linkml = candidate / "src" / "study_schema" / "linkml"
-    # study-schema 0.3 renamed the storage schema to the one study record.
-    if not any((linkml / name).is_file() for name in ("neuroimaging-study.yaml", "neuroimaging-study-storage.yaml")):
+    if not (linkml / "neuroimaging-study.yaml").is_file():
         remedy = (
             "point PONDIE_SCHEMA_DIR at a study-schema checkout"
             if override
@@ -53,12 +57,27 @@ def _root() -> Path:
 #: The study-schema checkout: LinkML YAML, and the prose sent to the model as prompt input.
 ROOT = _root()
 
-#: The LinkML schemas live inside the checkout's package (`src/study_schema/linkml`); the
-#: prose and the priorities table stay at its top level.
+#: The LinkML schemas live inside the checkout's package (`src/study_schema/linkml`).
 LINKML = ROOT / "src" / "study_schema" / "linkml"
 
-EXTRACTION = LINKML / "neuroimaging-study-extraction.yaml"
-STORAGE = LINKML / "neuroimaging-study-storage.yaml"
+#: The guides sent to the model as prompt input (`extraction-readme.md`,
+#: `representing-models.md`), which the wheel does not ship.
+GUIDES = ROOT / "docs" / "guides"
+
+#: The study record, which is what pondie writes and what storage holds.
+RECORD = LINKML / "neuroimaging-study.yaml"
+STORAGE = RECORD
+
+
+def __getattr__(name: str):
+    # The working schema is written on first use, not on import: importing pondie.schema
+    # for `ROOT` or `RECORD` should not touch the cache.
+    if name == "EXTRACTION":
+        from pondie.schema import working
+
+        return working.tree()
+    raise AttributeError(name)
+
 
 @lru_cache(maxsize=1)
 def entity_lists() -> dict[str, str]:
@@ -67,7 +86,9 @@ def entity_lists() -> dict[str, str]:
     merge, the prompt renderer, and the shape fixes."""
     from pondie.schema import reader
 
-    return reader.entity_lists(reader.load(EXTRACTION))
+    from pondie.schema import working
+
+    return reader.entity_lists(reader.load(working.tree()))
 
 
 @lru_cache(maxsize=None)
@@ -75,12 +96,13 @@ def code_fills(class_name: str, attribute: str) -> bool:
     """Whether code fills this slot rather than a model: `deterministic` in storage, and
     not a type designator.
 
-    The extraction schema declares such slots back (`extraction-deviations.yaml`) so a
+    The working schema declares such slots back (`additions.yaml`) so a
     record can carry them, which hides the distinction there. Asking a model for one only
     produces an answer code overwrites, or, where nothing does, one in the wrong shape.
 
     A designator (`Acquisition.acquisition_type`) is `deterministic` in storage too, but the
-    model names it, and it decides which subclass's slots an entity has.
+    model names it, and it decides which subclass's slots an entity has. An identifier is the
+    model's too: it assigns every `local_id`.
     """
     from pondie.schema import reader
 
@@ -89,7 +111,8 @@ def code_fills(class_name: str, attribute: str) -> bool:
         spec is not None
         and "deterministic" in (spec.in_subset or [])
         and not spec.designates_type
+        and not spec.identifier
     )
 
 
-__all__ = ["ROOT", "LINKML", "EXTRACTION", "STORAGE", "entity_lists", "code_fills"]
+__all__ = ["ROOT", "LINKML", "GUIDES", "EXTRACTION", "RECORD", "STORAGE", "entity_lists", "code_fills"]

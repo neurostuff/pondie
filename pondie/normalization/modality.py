@@ -23,7 +23,7 @@ import re
 from collections.abc import Iterable
 
 from study_schema.jsonschema import value_parents
-from study_schema.models.storage import MeasureType, Modality
+from study_schema.models.record import MeasureType, Modality
 
 from pondie.normalization import UNKNOWN, _sidecar
 from pondie.normalization._lexicon import ClosedField, Decision, Rule, field_report
@@ -37,7 +37,7 @@ OTHER_MODALITY = M.other.value
 VALUES = (*(m.value for m in Modality), UNKNOWN)
 
 #: Each refined value's coarser one: fMRI -> MRI, iEEG -> other, ...
-PARENT: dict[str, str] = value_parents("storage-study", "Modality")
+PARENT: dict[str, str] = value_parents("study-record", "Modality")
 
 PATH = "acquisitions.modality"
 VOCABULARY = "Modality"

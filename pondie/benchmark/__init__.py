@@ -30,7 +30,6 @@ the doubly-reviewed set does show is a shape: of 52 disputed cells only 2 are `p
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
@@ -39,6 +38,7 @@ from pondie import paths
 from pondie.benchmark import scoring
 from pondie.benchmark.scoring import compare, load_gold, score
 from pondie.schema import reader
+from pondie.schema import sidecar
 
 BENCHMARKS = paths.REPO / "benchmarks"
 GOLD = BENCHMARKS / "gold"
@@ -224,8 +224,8 @@ def run(
             skipped.append(paper)
             continue
         result = score(
-            json.loads(ref.read_text()),
-            json.loads(cand.read_text()),
+            sidecar.read(ref),
+            sidecar.read(cand),
             answers,
             schema,
             paper,
@@ -246,8 +246,8 @@ def run(
             continue
         records += 1
         measured = compare(
-            json.loads(gold_record.read_text()),
-            json.loads(cand.read_text()),
+            sidecar.read(gold_record),
+            sidecar.read(cand),
             schema,
             paper,
         )

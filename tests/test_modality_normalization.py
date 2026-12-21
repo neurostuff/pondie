@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 from study_schema.jsonschema import value_parents
-from study_schema.models.storage import Modality
+from study_schema.models.record import Modality
 
 from pondie.normalization import apply_normalized, modality
 
@@ -195,6 +195,6 @@ def test_apply_normalized_writes_one_modality_entry_per_acquisition():
 
 def test_values_and_parents_are_study_schemas():
     assert modality.VALUES[:-1] == tuple(m.value for m in Modality)
-    assert modality.PARENT == value_parents("storage-study", "Modality")
+    assert modality.PARENT == value_parents("study-record", "Modality")
     targets = {rule.value for rule in modality.RULES} | set(modality.OUTRANKS)
     assert targets <= set(modality.VALUES)

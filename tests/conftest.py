@@ -180,7 +180,9 @@ def normalized() -> str:
 
 @pytest.fixture(scope="module")
 def record() -> dict:
-    return json.loads(RECORD.read_text(encoding="utf-8"))
+    from pondie.schema import sidecar
+
+    return sidecar.read(RECORD)
 
 
 @pytest.fixture(scope="module")

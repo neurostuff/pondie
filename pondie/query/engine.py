@@ -39,6 +39,7 @@ from pondie import paths
 from pondie.formats import parse_keys, record_links
 from pondie.formats.values import value_of
 from pondie.normalization import UNKNOWN, contrasts, coordinate_space  # noqa: E402
+from pondie.schema import sidecar
 
 _log = logging.getLogger(__name__)
 
@@ -518,7 +519,7 @@ def select(
         except Exception:
             lost["record unreadable"] += 1
             continue
-        body = body.get("study") or body
+        body = sidecar.to_working(body.get("study") or body)
         if not isinstance(body, dict):
             lost["record unreadable"] += 1
             continue

@@ -194,7 +194,7 @@ def _id_map(args: argparse.Namespace) -> int:
     from pondie import paths, schema
     from pondie.extraction.record.fix import legacy_id_map
     from pondie.formats import coordinate_parse
-    from pondie.schema import reader
+    from pondie.schema import reader, sidecar
 
     sch = reader.load(schema.STORAGE)
     args.out.mkdir(parents=True, exist_ok=True)
@@ -206,7 +206,7 @@ def _id_map(args: argparse.Namespace) -> int:
         if not parse.is_file():
             tally["no_parse"] += 1
             continue
-        found = legacy_id_map(json.loads(path.read_text(encoding="utf-8")), parse, sch)
+        found = legacy_id_map(sidecar.read(path), parse, sch)
         doc = {"study": study, "parse_id": json.loads(parse.read_text()).get("parse_id"), **found}
         (args.out / f"{study}.id-map.json").write_text(json.dumps(doc, indent=1) + "\n")
         tally["written"] += 1

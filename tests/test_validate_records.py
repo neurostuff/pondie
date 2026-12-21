@@ -9,6 +9,7 @@ data checks nothing.
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 
@@ -27,6 +28,7 @@ from pondie.formats import text_index, values
 from pondie.extraction.record import walk
 from pondie.extraction.record import validate as validate_record
 from pondie.extraction.evidence import warrant
+from pondie.schema import sidecar
 
 RECORDS = sorted((paths.REPO / "benchmarks" / "candidate").glob("*.extraction.json"))
 RECORDS += sorted((paths.REPO / "benchmarks" / "gold").glob("*.extraction.json"))
@@ -300,8 +302,9 @@ def test_a_quote_that_is_not_text_is_unresolved_not_a_crash():
 
 # -- explicit null ---------------------------------------------------------------------
 #
-# study_schema's layouts write an empty optional slot as `null`, so a record that went
-# through them is the pondie record with every absent slot spelled out.
+# study_schema's layouts write the study record through its model, every empty optional slot
+# as `null`, so a record that went through them and back is the pondie record with every
+# absent slot spelled out.
 
 NULLED_EXAMPLE = paths.REPO / "tests" / "fixtures" / "x7Ex4mpleA01.extraction.json"
 GOLD = sorted((paths.REPO / "benchmarks" / "gold").glob("*.extraction.json"))
@@ -314,19 +317,31 @@ def _errors(record):
 
 
 def _as_layouts_write(record):
-    """What `Run.records` writes for this record: the study_schema model, nulls included."""
-    from study_schema.models.extraction import Study
+    """What `Run.records` writes for this record and pondie reads back: the study record
+    through study_schema's model, nulls included, then the wrapped form again."""
+    from study_schema.models.record import Study
 
-    return Study.model_validate(record).model_dump(mode="json")
+    return sidecar.to_working(Study.model_validate(sidecar.to_record(record)).model_dump(mode="json"))
 
 
 def test_the_example_study_schema_writes_is_valid():
-    """The fixture is study_schema's own `examples/run/records` file, null for every
-    optional slot, which is how its layouts serialize it."""
-    record = json.loads(NULLED_EXAMPLE.read_text())
-    assert record["groups"] is None
-    assert record == _as_layouts_write(record)
-    assert _errors(record) == []
+    """The fixture is study_schema's own `examples/run/records` file, the study record with
+    null for every optional slot, which is how its layouts serialize it."""
+    from study_schema.models.record import Study
+
+    written = json.loads(NULLED_EXAMPLE.read_text())
+    assert written["devices"] == [] and written["evidence"]
+    assert written == Study.model_validate(written).model_dump(mode="json")
+    # A record past ingestion holds what code fills -- the bibliography, the table's
+    # coordinate count -- which the working schema, what a model is asked for, leaves out.
+    # That is the only thing the working validator may say about it.
+    storage = reader.load(schema.STORAGE)
+    undeclared = re.compile(r"attribute '(\w+)' is not declared on (\w+)$")
+    for error in _errors(sidecar.to_working(written)):
+        found = undeclared.search(error)
+        assert found, error
+        slot = (storage.attributes(found[2]) or {}).get(found[1])
+        assert slot is not None and "deterministic" in (slot.in_subset or []), error
 
 
 def _wrappers(record, status):
@@ -334,16 +349,14 @@ def _wrappers(record, status):
 
 
 def _with_faults(record):
-    """A copy with one fault of each kind a wrapper can have, all of which the study_schema
-    model still loads, so the round trip can be run on it."""
+    """A copy with faults the study record still carries, so the round trip can be run on
+    it. A fault in `evidence.status` or a value on a blank cannot be: the record derives the
+    one and has nowhere to put the other."""
     record = copy.deepcopy(record)
     extracted = _wrappers(record, "extracted")
     blank = _wrappers(record, "not_reported")
-    extracted[0]["evidence"] = {"status": "not_applicable"}
     extracted[1]["unreported_reason"] = "ambiguous"
-    extracted[2]["evidence"] = {"status": "present"}
-    blank[0]["value"] = "a value on a blank"
-    blank[1]["evidence"] = {"status": "not_found"}
+    blank[0]["value_source"] = "reported"
     return record
 
 
@@ -353,7 +366,7 @@ def test_a_record_validates_the_same_with_its_absent_slots_written_as_null(path,
     """Null is absence: the record and its layouts round trip report the same errors. The
     round trip fills in wrapper slots too (`value`, `unreported_reason`), and the faulted
     copy makes the comparison one of real errors rather than of two empty lists."""
-    record = json.loads(path.read_text())
+    record = sidecar.to_working(sidecar.to_record(sidecar.read(path)))
     if faulty:
         record = _with_faults(record)
     nulled = _as_layouts_write(record)
@@ -364,7 +377,7 @@ def test_a_record_validates_the_same_with_its_absent_slots_written_as_null(path,
 
 
 def _extracted_wrapper():
-    record = json.loads(GOLD[0].read_text())
+    record = sidecar.read(GOLD[0])
     owner = next(
         e.node for e in walk.entities(record, reader.load(schema.EXTRACTION))
         if values.is_field(e.node.get("name") or {}) and e.node["name"]["extraction_status"] == "extracted"

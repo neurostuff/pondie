@@ -30,7 +30,7 @@ EXTRACTED_VALUE = "ExtractedValue"
 #: The generated document-local identifier, which is never a cross-reference.
 LOCAL_ID = "local_id"
 
-#: LinkML's slot for subset membership, declared in neuroimaging-study-storage/subsets.yaml.
+#: LinkML's slot for subset membership, declared in neuroimaging-study/subsets.yaml.
 IN_SUBSET = "in_subset"
 
 

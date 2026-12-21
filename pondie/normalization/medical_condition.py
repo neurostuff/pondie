@@ -19,7 +19,7 @@ from collections import Counter
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from study_schema.models.storage import ConditionRole, RiskBasis
+from study_schema.models.record import ConditionRole, RiskBasis
 
 from pondie.normalization import _sidecar
 from pondie.normalization._negation import available as parser_available

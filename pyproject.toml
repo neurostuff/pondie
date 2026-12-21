@@ -33,12 +33,12 @@ dependencies = [
     # python -m nltk.downloader wordnet
     "nltk",
     # `study_schema.spaces`, the coordinate-space alias table shared with ingestion and
-    # neurostore, `models.paper_parse`, the CoordinateParse pondie reads, and `keys`, the analysis
-    # key it checks each parse analysis against. Pinned to the head of study_schema #66
-    # (contrast_direction), which holds main's #63 (ConditionRole and RiskBasis, which the
-    # condition linker writes), #64 and #65 (`CoordinateSet.analyses`); ns-pond needs #66 and
-    # must pin the same commit. The commit the submodule is at.
-    "study-schema @ git+https://github.com/neurostuff/study_schema.git@dcf6071a6c8b1b65867026d841578d5266825cee",
+    # neurostore, `models.paper_parse`, the CoordinateParse pondie reads, `keys`, the analysis
+    # key it checks each parse analysis against, and `models.record`, the study record pondie
+    # writes. Pinned to study_schema #67 (one record with an evidence sidecar), which holds
+    # main's #63-#66 (`CoordinateSet.analyses` among them); ns-pond must pin the same commit.
+    # The commit the submodule is at: that PR's head until it merges, then its merge commit.
+    "study-schema @ git+https://github.com/neurostuff/study_schema.git@1d24d1c6c5b4e5da5bd68899d03e443d229a495b",
 ]
 
 [project.optional-dependencies]

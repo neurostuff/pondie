@@ -11,7 +11,8 @@
 `from_compact(compact, schema)` re-wraps by the extraction schema: a value in a wrapped slot becomes
 `{extraction_status: extracted, value, value_source: generated, evidence: {status: not_found}}`; a wrapped slot
 the compact record lacks becomes `{extraction_status: not_reported, evidence: {status: not_applicable}}`; required
-plain arrays that were emptied come back as []. Keys the schema does not know are kept, so they show up as schema
+plain arrays that were emptied come back as [], and so do the ten definition lists (`ROOT_LISTS`) the study record
+requires. Keys the schema does not know are kept, so they show up as schema
 errors (a model that invents a field is not silently repaired).
 
 Also here, used by tasks.py and score.py: schema helpers (`SchemaIndex`) and `compact_schema` (the JSON schema of the
@@ -24,6 +25,10 @@ import json
 import sys
 from pathlib import Path
 
+#: The definition lists study-schema 0.3's record requires, `[]` when the paper has none. The compact
+#: form drops every empty list, so `from_compact` puts these back.
+ROOT_LISTS = ("groups", "tasks", "assessments", "measures", "acquisitions", "devices", "preprocessings",
+              "model_estimations", "inference_settings", "regions")
 DROP_KEYS = frozenset({"evidence", "value_source", "unreported_reason", "stable_id", "extraction_metadata"})
 #: (def name) -> fields left out of extraction, in compact form and in the restored record
 EXCLUDED = {"Task": frozenset({"paradigm", "variant_qualifiers"}), "Table": frozenset({"title", "description"})}
@@ -217,6 +222,8 @@ def from_compact(compact, schema, local_id=None):
     ix = schema if isinstance(schema, SchemaIndex) else SchemaIndex(schema)
     rec = _restore_obj(ix, "<root>", copy.deepcopy(compact))
     rec.setdefault("local_id", local_id or "unknown")
+    for name in ROOT_LISTS:
+        rec.setdefault(name, [])
     rec["extraction_metadata"] = {"extractor_model": "vista-compact", "extractor_version": "0"}
     return rec
 

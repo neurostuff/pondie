@@ -16,6 +16,7 @@ from pondie.extraction.record import fix
 from pondie.extraction.repair import guard as edit_module
 from pondie.formats import values
 from pondie.schema import reader
+from pondie.schema import sidecar
 
 
 def unwarranted(value, evidence=None):
@@ -385,7 +386,7 @@ def test_the_stage_runs_against_a_real_paper(tmp_path, corpus):
     outcome = Repair().run(paper=paper, settings=settings, caller=caller)
     assert outcome.ok, outcome.reason
     assert asked, "the contradiction never reached the model"
-    written = json.loads((records / "p.extraction.json").read_text())
+    written = sidecar.read(records / "p.extraction.json")
     resolved = written["inference_settings"][0]["correction_scope"]
     assert values.read(resolved) == "roi"
     assert resolved["evidence"]["status"] == "present"
