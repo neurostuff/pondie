@@ -19,12 +19,14 @@ The projection is mechanical:
     the wrapper is how this form says `not_reported`
   * a class range is left alone. Inlined stays inlined and recurses; a plain reference
     resolves through the `local_id`
-  * the record's evidence mixin and `stable_id` slot are not projected; scalar
-    constraints, rules, and unique keys do not survive the wrapper and are reported
+  * the record's evidence sidecar is not projected, since the wrapper carries evidence
+    here; its run provenance (`extraction_metadata`, with `ExtractionMetadata` and
+    `PaperSection`) and the shared `stable_id` slot are copied as they are
+  * scalar constraints, rules, and unique keys do not survive the wrapper and are reported
 
-What is not mechanical is pondie's, in two files beside this one: `extraction-evidence.yaml`,
-the wrapper types, and `additions.yaml`, the run provenance, section index, `stable_id`s and
-the three slots the record calls deterministic that pondie fills while extracting.
+Two things are pondie's own: `extraction-evidence.yaml` beside this file, the wrapper types,
+and `PONDIE_FILLS`, the three slots the record calls deterministic that pondie fills on the
+wrapped form, so they have to exist in it.
 
 Nothing is committed. `tree()` writes the projection into a cache directory named by a hash
 of its inputs and returns it, so every process reads the same files and a change to the
@@ -64,8 +66,32 @@ SOURCE_MODULES = LINKML / "neuroimaging-study"
 SOURCE_STEM = "neuroimaging-study"
 TARGET_STEM = "neuroimaging-study-extraction"
 HERE = Path(__file__).resolve().parent
-DEVIATIONS = HERE / "additions.yaml"
 EVIDENCE_SCHEMA = HERE / "extraction-evidence.yaml"
+
+#: The record's evidence module: the sidecar, run provenance and the shared `stable_id`.
+RECORD_EVIDENCE = LINKML / "evidence.yaml"
+
+#: What the projection copies from it: run provenance and the section index, into `study`.
+PROVENANCE_CLASSES = ("ExtractionMetadata", "PaperSection")
+PROVENANCE_MODULE = "study"
+PROVENANCE_SLOT = "extraction_metadata"
+SIDECAR_MIXIN = "ExtractedRecord"
+
+#: Slots the record marks `deterministic` that pondie fills on the wrapped form, so the
+#: working schema keeps them although no pass extracts them. `mirror_of` is rebuilt by
+#: `build_record.mirror_withheld`, `is_healthy` derived from `medical_condition` by
+#: `pondie.normalization.is_healthy`, and `other_characteristics` written by
+#: `pondie.normalization.population_characteristics`. Undeclared, the validator reported
+#: each of them as an unknown attribute: 36 findings for `mirror_of`, 4,133 groups for
+#: `is_healthy`.
+PONDIE_FILLS = frozenset({"Analysis.mirror_of", "Group.is_healthy", "Group.other_characteristics"})
+
+#: The working schema's own header: the record's describes a record, not this form.
+HEADER = {
+    "version": "0.6.0",
+    "description": "Immutable, evidence-first structured output from extracting a neuroimaging publication.\nThis is pondie's working schema, projected at run time from study-schema's study record (neuroimaging-study) by pondie.schema.working; the record pondie writes is converted from it by pondie.schema.sidecar. It has the same classes with the same slots in the same nesting; what differs is that every source-derived value is wrapped. An ExtractedValue records whether a value was found (extraction_status), the value itself when it was, how it relates to the source (value_source), why there is none when there is not (unreported_reason), and the exact supporting spans (evidence). A slot needing a scalar uses a typed subtype -- ExtractedString, ExtractedInteger, ExtractedNumber, ExtractedBoolean. Storage's vocabularies come across whole, each field keeping the range storage gives it: a closed enum takes a permissible value and nothing else, and an open one takes a permissible value or, when none fits, the source's own wording. Identifiers, type designators, and pipeline provenance use native LinkML types, because nothing in the paper supplies them.\nEvidence is present when one or more independently sufficient EvidenceSets were found, or not_found when a value was extracted but no span supports it. For a not_reported attribute, omit value and set evidence.status to not_applicable. Entities refer to each other by document-local local_id; ingestion resolves them and mints the storage identifiers. Do not manually correct an extraction record: create a new extraction version or a separate correction record.\nRules this schema cannot state -- which papers are skipped before extraction, how a multivalued extracted fact is shaped, which invariants the structural validator enforces, and what a paper may report that no field holds -- are in extraction-readme.md.",
+    "see_also": ['https://github.com/neurostuff/study_schema/issues/3', 'https://github.com/neurostuff/study_schema/issues/5', 'https://github.com/neurostuff/study_schema/issues/6', 'https://github.com/neurostuff/study_schema/issues/9'],
+}
 
 #: The subset naming attributes a language model reads out of the paper.
 EXTRACTED_SUBSET = "model_extracted"
@@ -102,8 +128,8 @@ UNWRAPPABLE_CONSTRAINTS = ("minimum_value", "maximum_value", "pattern", "equals_
 UNWRAPPABLE_CLASS_KEYS = ("rules", "unique_keys")
 
 #: Class keys that bring in the record's own machinery: the evidence mixin (`evidence`,
-#: `normalized`, `extraction_metadata` at the root) and the shared `stable_id` slot. The
-#: wrapper carries evidence here, and `additions.yaml` declares the rest the old way.
+#: `normalized`, `extraction_metadata` at the root) and shared slots (`stable_id`). Neither
+#: is projected as a key; `project_class` copies what the working schema keeps of them.
 RECORD_ONLY_CLASS_KEYS = ("mixins", "slots")
 
 BANNER = """\
@@ -162,16 +188,20 @@ def dump_schema(document: Mapping[str, object], source: str) -> str:
 # --------------------------------------------------------------------------------------
 
 
-def is_kept(attribute: Mapping[str, object]) -> bool:
+def is_kept(attribute: Mapping[str, object], path: str = "") -> bool:
     """Whether an attribute survives the projection.
 
     Identifiers and type designators are structural: a record cannot be assembled without
     them and no subset decision applies. Everything else has to be marked
-    `model_extracted` -- a `deterministic` field is filled by code on the storage side and
-    has nothing for a model to read.
+    `model_extracted` -- a `deterministic` field is filled by code and has nothing for a
+    model to read -- or be one of `PONDIE_FILLS`.
     """
 
-    return is_structural(attribute) or is_marked(attribute, EXTRACTED_SUBSET)
+    return (
+        is_structural(attribute)
+        or is_marked(attribute, EXTRACTED_SUBSET)
+        or path in PONDIE_FILLS
+    )
 
 
 def tree_root_of(classes: Mapping[str, object]) -> str:
@@ -189,7 +219,7 @@ def kept_own_attributes(classes: Mapping[str, object], class_name: str) -> dict[
     return {
         name: attribute
         for name, attribute in own_attributes(classes, class_name).items()
-        if is_kept(attribute)
+        if is_kept(attribute, f"{class_name}.{name}")
     }
 
 
@@ -242,7 +272,7 @@ class Report:
         self.dropped_enums: list[str] = []
         self.wrapped: dict[str, int] = {}
         self.references: list[str] = []
-        self.applied_deviations: list[str] = []
+        self.copied: list[str] = []
 
 
 def naturalize(node: object) -> object:
@@ -318,8 +348,8 @@ def build_enum_wrappers(
     for class_name in storage:
         if class_name not in extraction:
             continue
-        for attribute in own_attributes(storage, class_name).values():
-            if not is_kept(attribute) or is_structural(attribute):
+        for name, attribute in own_attributes(storage, class_name).items():
+            if not is_kept(attribute, f"{class_name}.{name}") or is_structural(attribute):
                 continue
             ranges = attribute_ranges(attribute)
             enum_ranges = [item for item in ranges if item in enums]
@@ -427,6 +457,7 @@ def project_class(
     enums: Mapping[str, object],
     class_name: str,
     report: Report,
+    shared_slots: Mapping[str, Mapping] = {},
 ) -> dict:
     definition = classes[class_name]
     assert isinstance(definition, Mapping)
@@ -444,9 +475,14 @@ def project_class(
             continue
         output[key] = naturalize(value)
 
+    # Shared slots read first, as provenance does. Copied, not wrapped: `stable_id` is
+    # minted by the store, and nothing in the paper supplies it.
     attributes: dict[str, dict] = {}
+    for slot_name in definition.get("slots") or ():
+        attributes[slot_name] = naturalize(shared_slots[slot_name])
+        report.copied.append(f"{class_name}.{slot_name}")
     for attribute_name, attribute in own_attributes(classes, class_name).items():
-        if not is_kept(attribute):
+        if not is_kept(attribute, f"{class_name}.{attribute_name}"):
             if not is_structural(attribute):
                 report.dropped_deterministic.append(f"{class_name}.{attribute_name}")
             continue
@@ -459,135 +495,29 @@ def project_class(
 
 
 # --------------------------------------------------------------------------------------
-# Deviations
+# Run provenance
 # --------------------------------------------------------------------------------------
 
 
-def load_deviations() -> dict:
-    """Read the file holding everything the projection is not."""
-
-    if not DEVIATIONS.is_file():
-        return {"required_additions": {}, "deviations": []}
-    document = load_yaml(DEVIATIONS)
-    document.setdefault("required_additions", {})
-    document.setdefault("deviations", [])
-    return document
-
-
-def apply_required_additions(
-    documents_classes: dict[str, dict], additions: Mapping[str, object], report: Report
+def add_provenance(
+    module_classes: dict[str, dict], evidence: Mapping[str, object], report: Report
 ) -> None:
-    """Add the classes and slots extraction needs that storage has no place for.
+    """Copy the record's run provenance into the working schema, unwrapped.
 
-    Pipeline provenance and the document section index describe the extraction run, not
-    the study, so they can never come from a projection. They are not up for debate the
-    way `deviations` entries are, and are kept separate for that reason.
+    `ExtractionMetadata` and `PaperSection` describe the extraction run, not the study, so
+    no value in them is extracted. `extraction_metadata` comes from the record's sidecar
+    mixin and reads first on `Study`, as it does in the record.
     """
 
-    module = additions.get("module")
-    new_classes = additions.get("classes") or {}
-    if new_classes:
-        documents_classes.setdefault(module, {}).update(new_classes)
-        report.applied_deviations.append(
-            f"required_additions: {len(new_classes)} classes into {module}"
-        )
-
-    for target, slots in (additions.get("slots") or {}).items():
-        target_module, _, target_class = target.partition(".")
-        holder = documents_classes.get(target_module, {}).get(target_class)
-        if holder is None:
-            raise ValueError(f"required_additions names an unknown class: {target}")
-        # Prepend: provenance reads first, the way it does in the current schema.
-        holder["attributes"] = {**slots, **holder["attributes"]}
-        report.applied_deviations.append(
-            f"required_additions: {len(slots)} slots onto {target_class}"
-        )
-
-
-def apply_deviations(
-    documents_classes: dict[str, dict], deviations: Sequence[Mapping], report: Report
-) -> None:
-    """Apply the earned shape changes, one operation each.
-
-    Every entry needs a `why` -- the observation that justified it -- because the whole
-    point of starting from a projection is that a difference between the schemas is a
-    claim about extraction, and a claim should say what it rests on.
-    """
-
-    for index, deviation in enumerate(deviations):
-        label = deviation.get("id") or f"deviation {index}"
-        if not deviation.get("why"):
-            raise ValueError(f"{label} has no `why`; a deviation must say what it rests on")
-        operation = deviation.get("operation")
-
-        if operation == "add_slot":
-            module, _, class_name = str(deviation["class"]).partition(".")
-            target = documents_classes.get(module, {}).get(class_name)
-            if target is None:
-                raise ValueError(f"{label} names an unknown class: {deviation['class']}")
-            target["attributes"][deviation["slot"]] = deviation["definition"]
-
-        elif operation == "drop_slot":
-            module, _, class_name = str(deviation["class"]).partition(".")
-            target = documents_classes.get(module, {}).get(class_name)
-            if target is None:
-                raise ValueError(f"{label} names an unknown class: {deviation['class']}")
-            if deviation["slot"] not in target["attributes"]:
-                raise ValueError(f"{label} drops a slot that is not there: {deviation['slot']}")
-            del target["attributes"][deviation["slot"]]
-
-        elif operation == "replace_slot":
-            module, _, class_name = str(deviation["class"]).partition(".")
-            target = documents_classes.get(module, {}).get(class_name)
-            if target is None:
-                raise ValueError(f"{label} names an unknown class: {deviation['class']}")
-            if deviation["slot"] not in target["attributes"]:
-                raise ValueError(f"{label} replaces a slot that is not there: {deviation['slot']}")
-            target["attributes"][deviation["slot"]] = deviation["definition"]
-
-        elif operation == "describe_slot":
-            # The narrow case `replace_slot` handles badly. A description *is* the
-            # instruction -- `render.render_schema` sends the `description:` fields
-            # and nothing else -- so wording that only makes sense while reading a paper is
-            # an extraction concern and belongs here rather than in storage. But
-            # `replace_slot` assigns the whole definition, so using it for wording means
-            # restating range, required and in_subset, which then pin whatever storage said
-            # on the day the deviation was written.
-            #
-            # `append` is the form to reach for, and the only one that cannot go stale: it
-            # adds a paragraph to whatever storage currently says. `description` replaces
-            # outright, for the rare case where storage's wording is actively misleading to
-            # a model rather than merely incomplete.
-            module, _, class_name = str(deviation["class"]).partition(".")
-            target = documents_classes.get(module, {}).get(class_name)
-            if target is None:
-                raise ValueError(f"{label} names an unknown class: {deviation['class']}")
-            slot = deviation.get("slot")
-            if slot is not None and slot not in target["attributes"]:
-                raise ValueError(f"{label} describes a slot that is not there: {slot}")
-            node = target if slot is None else target["attributes"][slot]
-            if "description" in deviation:
-                node["description"] = deviation["description"]
-            elif "append" in deviation:
-                existing = str(node.get("description") or "").strip()
-                node["description"] = f"{existing}\n\n{deviation['append'].strip()}".strip()
-            else:
-                raise ValueError(f"{label} has neither `description` nor `append`")
-
-        elif operation == "add_class":
-            module = str(deviation["module"])
-            documents_classes.setdefault(module, {})[deviation["class"]] = deviation["definition"]
-
-        elif operation == "drop_class":
-            module, _, class_name = str(deviation["class"]).partition(".")
-            if class_name not in documents_classes.get(module, {}):
-                raise ValueError(f"{label} drops a class that is not there: {class_name}")
-            del documents_classes[module][class_name]
-
-        else:
-            raise ValueError(f"{label} has an unknown operation: {operation!r}")
-
-        report.applied_deviations.append(f"{label}: {operation}")
+    classes = evidence.get("classes") or {}
+    target = module_classes[PROVENANCE_MODULE]
+    for name in PROVENANCE_CLASSES:
+        target[name] = naturalize(classes[name])
+        report.copied.append(name)
+    root = tree_root_of(target)
+    slot = classes[SIDECAR_MIXIN]["attributes"][PROVENANCE_SLOT]
+    target[root]["attributes"] = {PROVENANCE_SLOT: naturalize(slot), **target[root]["attributes"]}
+    report.copied.append(f"{root}.{PROVENANCE_SLOT}")
 
 
 # --------------------------------------------------------------------------------------
@@ -650,12 +580,16 @@ def build_output() -> tuple[dict[str, dict], Report]:
     survivors = reachable_classes(classes)
     enums = load_imported_classes(SOURCE_ENTRYPOINT, key="enums")
 
+    evidence = load_yaml(RECORD_EVIDENCE)
+    shared_slots = evidence.get("slots") or {}
     module_classes: dict[str, dict] = {}
     for module_name, document in modules.items():
         projected = {}
         for class_name in document.get("classes") or {}:
             if class_name in survivors:
-                projected[class_name] = project_class(classes, enums, class_name, report)
+                projected[class_name] = project_class(
+                    classes, enums, class_name, report, shared_slots
+                )
         module_classes[module_name] = projected
 
     # The wrappers go in the module that defines their vocabulary, so anything that can
@@ -681,9 +615,7 @@ def build_output() -> tuple[dict[str, dict], Report]:
                     module_classes[module_name][key] = wrappers[key]
     report.dropped_enums = sorted(set(enums) - {e for m in module_enums.values() for e in m})
 
-    deviations = load_deviations()
-    apply_required_additions(module_classes, deviations["required_additions"], report)
-    apply_deviations(module_classes, deviations["deviations"], report)
+    add_provenance(module_classes, evidence, report)
 
     live_modules = [name for name in module_classes if module_classes[name] or module_enums[name]]
 
@@ -699,12 +631,7 @@ def build_output() -> tuple[dict[str, dict], Report]:
             document["classes"] = module_classes[module_name]
         documents[f"{TARGET_STEM}/{module_name}.yaml"] = document
 
-    root_document = rewrite_header(entrypoint)
-    # The storage header describes a record the mapper writes, which is the opposite of
-    # what this schema holds, so the deviations file supplies its own prose.
-    for key, value in (deviations.get("header") or {}).items():
-        root_document[key] = value
-        report.applied_deviations.append(f"header: {key}")
+    root_document = {**rewrite_header(entrypoint), **HEADER}
     root_document["imports"] = ["linkml:types", "extraction-evidence"] + [
         f"{TARGET_STEM}/{name}" for name in live_modules
     ]
@@ -750,11 +677,8 @@ def describe(documents: Mapping[str, dict], report: Report) -> list[str]:
     if report.dropped_class_keys:
         lines.append("  class constructs that constrain slot values:")
         lines.extend(f"    - {item}" for item in report.dropped_class_keys)
-    if report.applied_deviations:
-        lines.append("  applied from additions.yaml:")
-        lines.extend(f"    - {item}" for item in report.applied_deviations)
-    else:
-        lines.append("  applied from additions.yaml: none")
+    lines.append(f"  copied from the record unwrapped: {', '.join(report.copied)}")
+    lines.append(f"  kept although deterministic (pondie fills them): {', '.join(sorted(PONDIE_FILLS))}")
     return lines
 
 
@@ -774,7 +698,7 @@ def render() -> dict[str, str]:
 def _fingerprint() -> str:
     """A hash of every input the projection reads, so a cached tree is never stale."""
     digest = hashlib.sha256()
-    inputs = [SOURCE_ENTRYPOINT, *sorted(SOURCE_MODULES.glob("*.yaml")), DEVIATIONS, EVIDENCE_SCHEMA, Path(__file__)]
+    inputs = [SOURCE_ENTRYPOINT, *sorted(SOURCE_MODULES.glob("*.yaml")), RECORD_EVIDENCE, EVIDENCE_SCHEMA, Path(__file__)]
     for path in inputs:
         digest.update(path.name.encode())
         digest.update(path.read_bytes())

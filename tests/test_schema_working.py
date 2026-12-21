@@ -52,12 +52,11 @@ def test_a_recommended_slot_is_required_in_the_working_schema():
     assert all(work.induced_slot(name, cls).required for cls, name in recommended)
 
 
-def test_every_working_slot_is_a_record_slot_or_one_pondie_adds():
-    """The projection only drops and wraps; anything else is in additions.yaml, by name."""
+def test_every_working_slot_is_a_record_slot():
+    """The projection only drops, wraps and copies; it declares no slot of its own."""
     from pondie import schema
 
     record, work = _view(schema.RECORD), _view(working.tree())
-    added = {"extraction_metadata", "stable_id", "mirror_of", "is_healthy", "other_characteristics"}
     # The wrapper module's `Evidence` and `Normalization` are the old per-value types, not
     # the record's path-keyed ones of the same name.
     shared = [
@@ -69,6 +68,6 @@ def test_every_working_slot_is_a_record_slot_or_one_pondie_adds():
         f"{cls}.{name}"
         for cls in shared
         for name in work.class_slots(cls)
-        if name not in record.class_slots(cls) and name not in added
+        if name not in record.class_slots(cls)
     ]
     assert unknown == []

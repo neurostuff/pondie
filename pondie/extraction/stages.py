@@ -169,7 +169,7 @@ def prompt_digest() -> str:
         schema.GUIDES / "extraction-readme.md",
         schema.GUIDES / "representing-models.md",
         # The working schema, whose descriptions are the instructions: projected from the
-        # study record, so its files change when the record or pondie's additions do.
+        # study record, so its files change when the record or the projection does.
         *sorted(schema.EXTRACTION.parent.rglob("*.yaml")),
     ]
     return pipeline.digest_of(

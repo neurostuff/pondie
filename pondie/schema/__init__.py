@@ -96,7 +96,7 @@ def code_fills(class_name: str, attribute: str) -> bool:
     """Whether code fills this slot rather than a model: `deterministic` in storage, and
     not a type designator.
 
-    The working schema declares such slots back (`additions.yaml`) so a
+    The working schema keeps the ones pondie fills (`working.PONDIE_FILLS`) so a
     record can carry them, which hides the distinction there. Asking a model for one only
     produces an answer code overwrites, or, where nothing does, one in the wrong shape.
 

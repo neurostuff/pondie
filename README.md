@@ -25,16 +25,17 @@ pydantic would be a second source of truth that drifts.
 Every line that *reads* that schema is here, under `pondie.schema`: `reader` (classes,
 slots, ranges, values), `authoring` (the subsets and markers the schema declares),
 `working` (the wrapped schema pondie's stages extract into, projected at run time from the
-record schema plus `additions.yaml`) and `sidecar` (converting between a record with its
+record schema) and `sidecar` (converting between a record with its
 `evidence` sidecar and that wrapped form, at every file boundary). Records are read through `pondie.formats.values.value_of`,
 which takes the wrapper and the declared shape from the schema — hand-rolling that unwrap
 conflates absent, `not_reported` and reported-empty, and each conflation is a silent wrong
 answer.
 
 Some slots the schema declares are filled by code rather than asked of a model. The schema
-marks them `deterministic` and the projection drops them, so the ones pondie fills itself are
-declared back in `pondie/schema/additions.yaml`: `Analysis.mirror_of` and `Group.is_healthy`
-(derived from `medical_condition`, so the two cannot disagree).
+marks them `deterministic` and the projection drops them, except the three pondie fills
+itself on the wrapped form (`working.PONDIE_FILLS`): `Analysis.mirror_of`, `Group.is_healthy`
+(derived from `medical_condition`, so the two cannot disagree) and
+`Group.other_characteristics`.
 
 A record carries no bibliographic fact. Language, publication types and identifiers are the
 parse's `bibliography` and header, and a criterion on them joins the record to its parse
