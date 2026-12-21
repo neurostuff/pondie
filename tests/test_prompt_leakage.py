@@ -77,7 +77,7 @@ def static_prompt_sources() -> dict[str, str]:
     }
     sources.update({f"MODE_NOTE[{name}]": note for name, note in er.MODE_NOTE.items()})
 
-    sch = reader.load(er.EXTRACTION_SCHEMA)
+    sch = reader.extraction()
     enums = sch.enums
     for mode in ("entities", "analyses"):
         names, keep = er.mode_classes(sch, er.MODE_SCHEMA.get(mode, mode))

@@ -24,6 +24,7 @@ from pathlib import Path
 
 import pytest
 
+from conftest import wrapped_slot
 from pondie import schema
 from pondie import schema
 from pondie.extraction.record import builder, fix, rules
@@ -226,7 +227,7 @@ def _vocabulary_flags(
             "value_source": "generated",
             "evidence": {"status": "not_found"},
         },
-        wrapper,
+        wrapped_slot(validator.schema, wrapper),
         "Study.somewhere",
     )
     return validator.errors, validator.warnings
@@ -950,7 +951,7 @@ def test_the_purpose_vocabulary_is_open(extraction_schema: dict, enums: dict) ->
             "value_source": "reported",
             "evidence": {"status": "not_found"},
         },
-        "ExtractedTablePurpose",
+        wrapped_slot(validator.schema, "ExtractedTablePurpose"),
         "Study.tables[0].purpose",
     )
     assert validator.errors == [], "an open vocabulary must not reject a free-text answer"
@@ -989,7 +990,7 @@ def test_not_reported_is_how_a_silent_source_is_recorded(
     validator = validate_record.Validator(extraction_schema, None, enums)
     validator.check_field(
         {"extraction_status": "not_reported", "evidence": {"status": "not_applicable"}},
-        "ExtractedPrespecification",
+        wrapped_slot(validator.schema, "ExtractedPrespecification"),
         "Study.somewhere",
     )
     assert validator.errors == []

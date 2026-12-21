@@ -284,7 +284,7 @@ def test_the_validator_reports_a_list_in_a_scalar_wrapper(value, expect):
     """
     from pondie.extraction.record.validate import Validator
 
-    validator = Validator(reader.load(schema.EXTRACTION), None)
+    validator = Validator(reader.extraction(), None)
     validator.check_record(
         {"local_id": "S1", "analyses": [{"local_id": "a1", "spatial_scope": warranted(value)}]}
     )

@@ -152,7 +152,7 @@ def from_record(record: dict) -> dict:
 
 
 def wrap_bare(document: dict, schema=None) -> dict:
-    """Wrap every bare value in a slot the working schema wraps, in place.
+    """Wrap every bare value in a slot the wrapped view wraps, in place.
 
     The record lets a model-extracted value stand with no evidence entry: it was extracted
     and no span was found for it, which the wrapper says as `evidence.status: not_found`.
@@ -161,9 +161,9 @@ def wrap_bare(document: dict, schema=None) -> dict:
     record left it.
     """
     from pondie.extraction.record import walk
-    from pondie.schema import reader, working
+    from pondie.schema import reader
 
-    schema = schema or reader.load(working.tree())
+    schema = schema or reader.extraction()
     for slot in list(walk.fields(document, schema)):
         if slot.value is None or is_wrapped(slot.value):
             continue
@@ -183,14 +183,14 @@ def to_working(document: dict, schema=None) -> dict:
     so a missing one is read as `[]`, which is what the old writer meant by leaving it out.
     """
     from pondie.extraction.record import walk
-    from pondie.schema import reader, working
+    from pondie.schema import reader
 
-    schema = schema or reader.load(working.tree())
+    schema = schema or reader.extraction()
     document = from_record(document)
     for name in ROOT_LISTS:
         document.setdefault(name, [])
     # A null is an absent slot. The study record's own model writes one for every slot it
-    # has, the deterministic ones too, and the working schema does not declare those.
+    # has, the deterministic ones too, and the wrapped view does not declare those.
     for entity in list(walk.entities(document, schema)):
         declared = schema.attributes(entity.class_name) or {}
         for key in [k for k, v in entity.node.items() if v is None and k not in declared]:

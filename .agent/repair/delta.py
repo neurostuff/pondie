@@ -125,7 +125,7 @@ def main() -> int:
 
     # The schema `repair` itself validates against, so M3 here and the pass's own
     # `introduced` count are the same number rather than two plausible ones.
-    sch = reader.load(schema.EXTRACTION)
+    sch = reader.extraction()
     if args.before and args.after:
         pairs = []
         for before_path in sorted(args.before.glob("*.json")):

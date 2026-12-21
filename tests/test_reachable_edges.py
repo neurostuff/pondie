@@ -20,7 +20,7 @@ from pondie.schema import reader
 
 
 def reference_slots() -> list[tuple[str, str, str]]:
-    sch = reader.load(schema_pkg.EXTRACTION)
+    sch = reader.extraction()
     classes = sch.classes if isinstance(sch.classes, dict) else {}
     return [
         (cls, name, slot.range)

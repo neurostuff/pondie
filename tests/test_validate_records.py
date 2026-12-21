@@ -20,6 +20,7 @@ from pondie.schema import reader
 from conftest import (  # the shared paper harness
     requires_current_record,
     requires_paper,
+    wrapped_slot,
 )
 import copy
 from pondie.extraction.record import fix
@@ -38,7 +39,7 @@ RECORDS += sorted((paths.REPO / "benchmarks" / "gold").glob("*.extraction.json")
 def test_the_validator_runs_over_every_shipped_record(path):
     """Not "is valid" -- these are real extractions and some carry real defects. Only that
     the checker completes, so a defect is reported as a defect and not as a traceback."""
-    validator = validate.Validator(reader.load(schema.EXTRACTION), None)
+    validator = validate.Validator(reader.extraction(), None)
     validator.check_record(json.loads(path.read_text()))
     for message in validator.errors + validator.warnings:
         assert isinstance(message, str) and message.strip()
@@ -51,7 +52,7 @@ def test_a_blank_may_say_why_and_an_extracted_value_may_not():
     as a *value* -- "the concept does not apply", which an observational study's allocation
     genuinely is -- and a blank claiming it would be silence recorded where an answer belongs.
     """
-    sch = reader.load(schema.EXTRACTION)
+    sch = reader.extraction()
     blank = {
         "extraction_status": "not_reported",
         "unreported_reason": "outside_text",
@@ -59,7 +60,7 @@ def test_a_blank_may_say_why_and_an_extracted_value_may_not():
     }
 
     validator = validate.Validator(sch, None)
-    validator.check_field(blank, "ExtractedString", "Group.name")
+    validator.check_field(blank, wrapped_slot(validator.schema, "ExtractedString"), "Group.name")
     assert validator.errors == [], validator.errors
 
     # Absent is the ordinary case: `not_reported` already says the attribute was examined
@@ -67,14 +68,14 @@ def test_a_blank_may_say_why_and_an_extracted_value_may_not():
     validator = validate.Validator(sch, None)
     validator.check_field(
         {k: v for k, v in blank.items() if k != "unreported_reason"},
-        "ExtractedString",
+        wrapped_slot(validator.schema, "ExtractedString"),
         "Group.name",
     )
     assert validator.errors == [], validator.errors
 
     validator = validate.Validator(sch, None)
     validator.check_field(
-        {**blank, "unreported_reason": "silent"}, "ExtractedString", "Group.name"
+        {**blank, "unreported_reason": "silent"}, wrapped_slot(validator.schema, "ExtractedString"), "Group.name"
     )
     assert validator.errors, "`silent` was removed from the vocabulary and must be refused"
 
@@ -87,7 +88,7 @@ def test_a_blank_may_say_why_and_an_extracted_value_may_not():
             "unreported_reason": "outside_text",
             "evidence": {"status": "not_found"},
         },
-        "ExtractedString",
+        wrapped_slot(validator.schema, "ExtractedString"),
         "Group.name",
     )
     assert validator.errors, "a reason on a filled slot must be reported"
@@ -97,21 +98,21 @@ def test_a_multivalued_extracted_value_is_checked_item_by_item():
     """The shape `extraction-readme.md` leads with: one wrapper over a list, not a list of
     wrappers. The branch that accepts it recursed with a dict comprehension over the slot,
     which stopped being a dict when the schema reader started returning `SlotDefinition`."""
-    validator = validate.Validator(reader.load(schema.EXTRACTION), None)
+    validator = validate.Validator(reader.extraction(), None)
     node = {
         "extraction_status": "extracted",
         "value": ["depression", "anxiety"],
         "value_source": "reported",
         "evidence": {"status": "not_found"},
     }
-    validator.check_field(node, "ExtractedStringList", "Group.medical_condition")
+    validator.check_field(node, wrapped_slot(validator.schema, "ExtractedStringList"), "Group.medical_condition")
     assert validator.errors == [], validator.errors
 
     # A wrong item type inside the list is still caught.
-    validator = validate.Validator(reader.load(schema.EXTRACTION), None)
+    validator = validate.Validator(reader.extraction(), None)
     validator.check_field(
         {**node, "value": ["depression", {"nested": "object"}]},
-        "ExtractedStringList",
+        wrapped_slot(validator.schema, "ExtractedStringList"),
         "Group.medical_condition",
     )
     assert validator.errors, "a non-string item in a string list must be reported"
@@ -124,7 +125,7 @@ def test_a_wrapped_type_designator_still_names_the_subclass():
     dict where it wanted a class name and fell back to the declared class, so one real
     violation became four. `edit.apply` no longer writes the designator -- this is the
     second line of defence, so a bad write is reported as itself and not as a cascade."""
-    sch = reader.load(schema.EXTRACTION)
+    sch = reader.extraction()
     designator = sch.type_designator("Acquisition")
     node = {
         "local_id": "acq_mri",
@@ -311,7 +312,7 @@ GOLD = sorted((paths.REPO / "benchmarks" / "gold").glob("*.extraction.json"))
 
 
 def _errors(record):
-    validator = validate.Validator(reader.load(schema.EXTRACTION), None)
+    validator = validate.Validator(reader.extraction(), None)
     validator.check_record(record)
     return validator.errors
 
@@ -379,7 +380,7 @@ def test_a_record_validates_the_same_with_its_absent_slots_written_as_null(path,
 def _extracted_wrapper():
     record = sidecar.read(GOLD[0])
     owner = next(
-        e.node for e in walk.entities(record, reader.load(schema.EXTRACTION))
+        e.node for e in walk.entities(record, reader.extraction())
         if values.is_field(e.node.get("name") or {}) and e.node["name"]["extraction_status"] == "extracted"
     )
     return record, owner["name"]

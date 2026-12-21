@@ -6,20 +6,15 @@ line of Python that reads it, so there is one implementation of "what a record i
 in one place.
 
     pondie.schema.reader     READ the schema: classes, slots, ranges, what a slot means
-    pondie.schema.working    the wrapped working schema, projected from the study record
     pondie.schema.sidecar    convert a wrapped record to the study record and back
     pondie.schema.checks     what has to hold for the record and pondie to agree
-    pondie.schema.authoring  read the YAML as YAML, for the projection and the checks
 
 study-schema 0.3 publishes one record, `RECORD` (also `STORAGE`, the name the stages use for
-"the schema the record is checked against"). `EXTRACTION` is the working schema: projected
-on first use into a cache directory, since nothing commits it.
+"the schema the record is checked against"). `reader.extraction()` reads it as the stages
+carry it, every slot a model fills wrapped with its evidence.
 
-`reader` is the one every consumer wants. It answers through LinkML's own `SchemaView`
-rather than by walking the documents, so inheritance, `slot_usage` and `default_range` are
-the language's answers and not ours. `authoring` is the narrow remainder: questions about
-the marks on the source files, which only the generator and the checks ask, and which a
-consumer of a record has no reason to.
+`reader` answers through LinkML's own `SchemaView` rather than by walking the documents, so
+inheritance, `slot_usage` and `default_range` are the language's answers and not ours.
 
 `ROOT` is resolved rather than imported, because the schema is no longer a Python
 distribution to anchor on. `PONDIE_SCHEMA_DIR` wins when set -- that is how a caller points at
@@ -69,16 +64,6 @@ RECORD = LINKML / "neuroimaging-study.yaml"
 STORAGE = RECORD
 
 
-def __getattr__(name: str):
-    # The working schema is written on first use, not on import: importing pondie.schema
-    # for `ROOT` or `RECORD` should not touch the cache.
-    if name == "EXTRACTION":
-        from pondie.schema import working
-
-        return working.tree()
-    raise AttributeError(name)
-
-
 @lru_cache(maxsize=1)
 def entity_lists() -> dict[str, str]:
     """Payload key -> the Study attribute holding that entity list, over the extraction
@@ -86,9 +71,7 @@ def entity_lists() -> dict[str, str]:
     merge, the prompt renderer, and the shape fixes."""
     from pondie.schema import reader
 
-    from pondie.schema import working
-
-    return reader.entity_lists(reader.load(working.tree()))
+    return reader.entity_lists(reader.extraction())
 
 
 @lru_cache(maxsize=None)
@@ -96,8 +79,8 @@ def code_fills(class_name: str, attribute: str) -> bool:
     """Whether code fills this slot rather than a model: `deterministic` in storage, and
     not a type designator.
 
-    The working schema keeps the ones pondie fills (`working.PONDIE_FILLS`) so a
-    record can carry them, which hides the distinction there. Asking a model for one only
+    The wrapped view keeps the ones pondie fills (`reader.PONDIE_FILLS`) so a record can
+    carry them, which hides the distinction there. Asking a model for one only
     produces an answer code overwrites, or, where nothing does, one in the wrong shape.
 
     A designator (`Acquisition.acquisition_type`) is `deterministic` in storage too, but the
@@ -115,4 +98,4 @@ def code_fills(class_name: str, attribute: str) -> bool:
     )
 
 
-__all__ = ["ROOT", "LINKML", "GUIDES", "EXTRACTION", "RECORD", "STORAGE", "entity_lists", "code_fills"]
+__all__ = ["ROOT", "LINKML", "GUIDES", "RECORD", "STORAGE", "entity_lists", "code_fills"]

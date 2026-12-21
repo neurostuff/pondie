@@ -1096,10 +1096,10 @@ def introduced(before: dict, after: dict) -> list[str]:
     against its own input, so a repair that damages the record says so on the line it happens.
     """
     from collections import Counter as _C
-    from pondie.extraction.record.validate import Validator, EXTRACTION_SCHEMA
+    from pondie.extraction.record.validate import Validator
     from pondie.schema import reader as _rd
 
-    schema = _rd.load(EXTRACTION_SCHEMA)
+    schema = _rd.extraction()
 
     def issues(record):
         v = Validator(schema, None)

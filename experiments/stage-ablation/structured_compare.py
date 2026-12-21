@@ -45,7 +45,7 @@ def replay(run_dir, pmid) -> Counter:
 
 
 def main() -> int:
-    sch = reader.load(schema.EXTRACTION)
+    sch = reader.extraction()
     for run in sys.argv[1:]:
         run_dir = paths.run(run)
         pmids = sorted(p.name for p in (run_dir / "payloads").iterdir() if p.is_dir())

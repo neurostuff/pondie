@@ -89,7 +89,7 @@ def test_attributes_cannot_be_mutated_by_a_caller(extraction_schema):
 
 
 def test_the_schema_is_loaded_once_however_the_path_is_spelled(extraction_schema):
-    assert reader.load(schema_paths.EXTRACTION) is reader.load(str(schema_paths.EXTRACTION))
+    assert reader.extraction() is reader.extraction()
 
 
 # -- what the reader answers about a slot ----------------------------------
@@ -120,12 +120,10 @@ def test_classify_slot_separates_references_from_pipeline_scalars(extraction_sch
 
 
 def test_attributes_for_includes_is_a_ancestors_and_slot_usage(extraction_schema: dict) -> None:
-    extracted_string = extraction_schema.attributes("ExtractedString")
-    # inherited from ExtractedValue
-    assert "extraction_status" in extracted_string
-    # narrowed by slot_usage from Any to string
-    assert extracted_string["value"]["range"] == "string"
-    assert extraction_schema.attributes("ExtractedValue")["value"]["range"] == "Any"
+    mri = list(extraction_schema.attributes("MRI"))
+    # inherited from Acquisition, and read before what MRI adds
+    assert "modality" in mri
+    assert mri.index("modality") < mri.index("magnetic_field_strength_tesla")
 
 
 def test_entity_lists_cover_every_study_entity_list(extraction_schema: dict) -> None:
@@ -152,6 +150,6 @@ def test_entity_lists_cover_every_study_entity_list(extraction_schema: dict) -> 
 
 
 def test_resolves_to_follows_is_a(extraction_schema: dict) -> None:
-    assert extraction_schema.resolves_to("ExtractedInteger", "ExtractedValue")
-    assert extraction_schema.resolves_to("ExtractedValue", "ExtractedValue")
-    assert not extraction_schema.resolves_to("Group", "ExtractedValue")
+    assert extraction_schema.resolves_to("MRI", "Acquisition")
+    assert extraction_schema.resolves_to("Acquisition", "Acquisition")
+    assert not extraction_schema.resolves_to("Group", "Acquisition")

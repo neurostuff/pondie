@@ -8,7 +8,7 @@ from pondie.schema import reader
 
 
 def _sch():
-    return reader.load(schema.EXTRACTION)
+    return reader.extraction()
 
 
 def _objects(node):

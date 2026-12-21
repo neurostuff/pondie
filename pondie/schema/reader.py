@@ -2,24 +2,23 @@
 
 The schema is authored as an entrypoint plus a directory of modules, and answering "what
 attributes does `Analysis` have" means following the imports, walking `is_a`, and applying
-`slot_usage` on the way down. `pondie.schema.authoring` did all three by hand. LinkML's own
-`SchemaView` does them, and it does them better: it applies the schema's `default_range`,
-which the hand-rolled walk did not -- `EvidenceSpan.text` came back with no range at all.
-
-Equivalence was measured before the swap, not assumed. Over the 92 classes and 508 slots of
-the extraction schema, `class_induced_slots` and the hand-rolled `attributes_for` agree on
-**every class**, `class_descendants` and `subclasses_of` agree everywhere, and of 508 slots
-exactly one range differs -- the `default_range` case above, where LinkML is right. The only
-other divergence, `inlined` on 32 slots, does not reach a decision: those slots carry
-`inlined_as_list` and classify as `nested` under both readers.
+`slot_usage` on the way down. LinkML's own `SchemaView` does all three, and applies the
+schema's `default_range` as well.
 
 What LinkML cannot answer is what a slot MEANS here, because that is this project's
 convention rather than the language's:
 
     nested vs reference   a reference slot holds only the target's `local_id`. LinkML has
                           no such concept; `classify` is the rule and it stays ours.
-    evidence              a slot whose range resolves to `ExtractedValue` carries a value
-                          and the span that warrants it.
+    evidence              a slot a model fills, which a reply and the stages carry as an
+                          `ExtractedValue` wrapper: the value and the span that warrants it.
+
+`extraction()` is the record as pondie's stages see it. It hides what code fills, the slots
+the record calls `deterministic` (except `PONDIE_FILLS`) and the root `evidence` and
+`normalized` sidecar lists, and it reads every slot a model fills as wrapped. A multivalued
+wrapped slot is one wrapper holding a list, so the slot itself is single-valued here and
+`value_slot` says what the wrapper holds. A `recommended` slot is required: the wrapper is
+how a reply says `not_reported`. The wrapper's own shape is `pondie.formats.values`.
 
 This class is therefore a reader with a vocabulary, not a wrapper. It answers the questions this
 codebase asks, and delegates the ones LinkML already answers.
@@ -28,6 +27,7 @@ codebase asks, and delegates the ones LinkML already answers.
 from __future__ import annotations
 
 import functools
+from copy import copy
 from pathlib import Path
 from types import MappingProxyType
 from typing import Iterator, Literal, Mapping
@@ -38,27 +38,54 @@ from linkml_runtime.utils.schemaview import SchemaView
 
 from pondie.formats import values
 
-#: Base class of every source-derived attribute in the extraction schema.
-EXTRACTED_VALUE = "ExtractedValue"
-
 #: The generated document-local identifier, which is never a cross-reference.
 LOCAL_ID = "local_id"
 
 #: How a reviewer must treat one slot. See `Schema.classify`.
 SlotKind = Literal["identifier", "evidence", "nested", "reference", "native"]
 
+#: A wrapped scalar's wrapper name, by its type; anything else is `ExtractedString`.
+_SCALAR_WRAPPERS = {"integer": "ExtractedInteger", "float": "ExtractedNumber",
+                    "double": "ExtractedNumber", "decimal": "ExtractedNumber",
+                    "boolean": "ExtractedBoolean"}
+
+#: The subsets saying how a slot is filled.
+MODEL_EXTRACTED = "model_extracted"
+DETERMINISTIC = "deterministic"
+
+#: Slots the record marks `deterministic` that pondie fills on the wrapped form, so the
+#: stages carry them although no pass extracts them. `mirror_of` is rebuilt by
+#: `build_record.mirror_withheld`, `is_healthy` derived from `medical_condition` by
+#: `pondie.normalization.is_healthy`, and `other_characteristics` written by
+#: `pondie.normalization.population_characteristics`. Hidden, the validator reported each as
+#: an unknown attribute: 36 findings for `mirror_of`, 4,133 groups for `is_healthy`.
+PONDIE_FILLS = frozenset({("Analysis", "mirror_of"), ("Group", "is_healthy"),
+                          ("Group", "other_characteristics")})
+
+#: The record's root sidecar lists. The stages carry evidence and normalization inside each
+#: wrapper instead, so the wrapped view hides these.
+SIDECAR_SLOTS = frozenset({"evidence", "normalized"})
+
+#: Classes whose record shape is keyed by path, and which the wrapped view reads without it:
+#: an `Evidence` or `Normalization` inside a wrapper belongs to the slot it sits in.
+PATH_KEYED = frozenset({"Normalization"})
+
 
 class Schema:
     """One schema, loaded once, answering the questions this codebase asks of it.
 
     Loading is not cheap -- `SchemaView` materialises the whole tree, about 0.6s for the
-    extraction schema -- so an instance is built per path and cached. Every method is a
+    record -- so an instance is built per path and cached. Every method is a
     read; nothing here mutates the schema, which is what makes the cache safe.
     """
 
-    def __init__(self, path: Path | str) -> None:
+    def __init__(self, path: Path | str, wrapped: bool = False) -> None:
         self.path = Path(path)
+        self.wrapped = wrapped
         self.view = SchemaView(str(self.path))
+        # Wrapped view only: each wrapped slot's copy, keyed by `id`, to the record slot it
+        # copies -- which is what the wrapper's `value` holds.
+        self._value_slots: dict[int, SlotDefinition] = {}
         # Per instance, not `@lru_cache` on the method. A method-level cache keys on `self`
         # and, at `maxsize=None`, holds it forever -- every `Schema` ever built stays alive
         # with a materialised `SchemaView` behind it. These die with the instance.
@@ -69,8 +96,31 @@ class Schema:
     # -- what is in the schema ---------------------------------------------------------
 
     @functools.cached_property
-    def classes(self) -> dict[str, ClassDefinition]:
+    def _defined(self) -> dict[str, ClassDefinition]:
         return dict(self.view.all_classes())
+
+    @functools.cached_property
+    def classes(self) -> dict[str, ClassDefinition]:
+        """Every class; in the wrapped view, only those a stage can meet.
+
+        That is what the root reaches through the slots the view shows, and the sidecar's
+        `Evidence` and `Normalization`, which each wrapper carries. A class only code fills
+        (`Bibliography`, `Author`) is hidden with the slot holding it.
+        """
+        if not self.wrapped:
+            return self._defined
+        root = next(n for n, c in self._defined.items() if c.tree_root)
+        seen: list[str] = []
+        todo = [root] + [r for n in SIDECAR_SLOTS for r in self.ranges(self.view.induced_slot(n, root))]
+        while todo:
+            name = todo.pop(0)
+            if name in seen or name not in self._defined:
+                continue
+            seen.append(name)
+            todo += sorted(self.view.class_descendants(name))
+            for slot in self.attributes(name).values():
+                todo += [r for r in self.ranges(slot) if r in self._defined]
+        return {n: c for n, c in self._defined.items() if n in seen}
 
     @functools.cached_property
     def enums(self) -> dict[str, EnumDefinition]:
@@ -114,7 +164,8 @@ class Schema:
         visit(self.path)
         # Anything SchemaView knows about that no local file declared -- imported from the
         # LinkML metamodel, say -- goes last rather than being dropped.
-        return tuple(order) + tuple(n for n in self.classes if n not in set(order))
+        classes = self.classes
+        return tuple(n for n in order if n in classes) + tuple(n for n in classes if n not in set(order))
 
     def __contains__(self, class_name: str) -> bool:
         return class_name in self.classes
@@ -135,7 +186,7 @@ class Schema:
         `is_a` and applies `slot_usage`, which is how `ExtractedString` narrows `value` to
         a string on top of the `Any` it inherits.
         """
-        if class_name not in self.classes:
+        if class_name not in self._defined:
             return {}
         if class_name in self._attributes:
             return self._attributes[class_name]
@@ -152,18 +203,86 @@ class Schema:
         current: str | None = class_name
         while current:
             ancestry.append(current)
-            parent = self.classes[current].is_a if current in self.classes else None
-            current = parent if isinstance(parent, str) and parent in self.classes else None
+            parent = self._defined[current].is_a if current in self._defined else None
+            current = parent if isinstance(parent, str) and parent in self._defined else None
         for ancestor in reversed(ancestry):
-            for name in self.classes[ancestor].attributes or {}:
+            for name in self._defined[ancestor].attributes or {}:
                 if name in induced and name not in order:
                     order.append(name)
-        order += [name for name in induced if name not in order]
+        rest = [name for name in induced if name not in order]
+        if self.wrapped:
+            # Provenance reads first, as replies have always been decoded: the sidecar
+            # mixin's slots (`extraction_metadata`), then shared ones (`stable_id`).
+            mixed = {n for m in self._defined[class_name].mixins or () for n in self._defined[m].attributes or {}}
+            order = sorted(rest, key=lambda n: n not in mixed) + order
+            induced = self._as_wrapped(class_name, induced)
+            order = [name for name in order if name in induced]
+        else:
+            order += rest
         # Read-only, because this is shared: a caller that filtered the returned dict in
         # place -- and two callers build filtered copies of it today -- would corrupt the
         # schema for every later reader in the process.
         self._attributes[class_name] = MappingProxyType({n: induced[n] for n in order})
         return self._attributes[class_name]
+
+    def _as_wrapped(
+        self, class_name: str, induced: Mapping[str, SlotDefinition]
+    ) -> dict[str, SlotDefinition]:
+        """`induced` as the stages carry it: see the module docstring."""
+        out: dict[str, SlotDefinition] = {}
+        root = self._defined[class_name].tree_root is True
+        for name, slot in induced.items():
+            marks = set(slot.in_subset or ())
+            filled_by_pondie = any(
+                self.resolves_to(class_name, owner) and name == slot_name
+                for owner, slot_name in PONDIE_FILLS
+            )
+            structural = bool(slot.identifier or slot.designates_type or name == LOCAL_ID)
+            if DETERMINISTIC in marks and not (filled_by_pondie or structural):
+                continue
+            if root and name in SIDECAR_SLOTS:
+                continue
+            if class_name in PATH_KEYED and name == "path":
+                continue
+            asked = MODEL_EXTRACTED in marks or filled_by_pondie
+            if not asked or structural or self._holds_class(slot):
+                out[name] = slot
+                continue
+            outer = copy(slot)
+            outer.multivalued = False
+            outer.required = bool(slot.required or slot.recommended)
+            outer.recommended = None
+            inner = copy(slot)
+            inner.required = None
+            inner.recommended = None
+            self._value_slots[id(outer)] = inner
+            out[name] = outer
+        return out
+
+    def _holds_class(self, slot: SlotDefinition) -> bool:
+        return any(r in self._defined for r in self.ranges(slot))
+
+    def value_slot(self, slot: SlotDefinition) -> SlotDefinition | None:
+        """What a wrapped slot's wrapper holds in `value`, or None for an unwrapped slot."""
+        return self._value_slots.get(id(slot))
+
+    def wrapper_name(self, slot: SlotDefinition) -> str | None:
+        """The wrapper type a wrapped slot is written as, e.g. `ExtractedModality`, or None.
+
+        A name only: the prompt states it on each slot's line and the validator's messages
+        use it, and both read as they did when each wrapper was a class. A vocabulary names
+        its own (`Extracted<Enum>`), a scalar its type; a list adds `List`.
+        """
+        inner = self.value_slot(slot)
+        if inner is None:
+            return None
+        ranges = self.ranges(inner)
+        suffix = "List" if inner.multivalued else ""
+        enum = next((r for r in ranges if r in self.enums), None)
+        if enum is not None:
+            return f"Extracted{enum}{suffix}"
+        scalar = _SCALAR_WRAPPERS.get(ranges[0]) if len(ranges) == 1 else None
+        return f"{scalar or 'ExtractedString'}{suffix}"
 
     def containers(self) -> Mapping[str, str]:
         """Class -> the top-level list of `Study` its instances live in.
@@ -175,7 +294,7 @@ class Schema:
         """
         out: dict[str, str] = {}
         for name, slot in self.attributes("Study").items():
-            if isinstance(slot.range, str) and slot.range in self.classes and slot.multivalued:
+            if isinstance(slot.range, str) and slot.range in self._defined and slot.multivalued:
                 out[slot.range] = name
         return out
 
@@ -198,7 +317,7 @@ class Schema:
         so anything walking ranges has to follow this edge: `Analysis.details` ranges on the
         abstract `AnalysisDetails` and never on `AnalysisDetails` itself.
         """
-        if class_name not in self.classes:
+        if class_name not in self._defined:
             return frozenset()
         if class_name not in self._subclasses:
             self._subclasses[class_name] = frozenset(self.view.class_descendants(class_name)) - {
@@ -208,7 +327,7 @@ class Schema:
 
     def resolves_to(self, class_name: str, ancestor: str) -> bool:
         """Whether `class_name` is, or inherits from, `ancestor`."""
-        if class_name not in self.classes:
+        if class_name not in self._defined:
             return class_name == ancestor
         return ancestor in self.view.class_ancestors(class_name)
 
@@ -221,9 +340,12 @@ class Schema:
         `any_of` as well as `range`, because a slot that keeps an escape hatch --
         `any_of: [SomeEnum, string]` -- ranges over both, and a consumer that reads only
         `range` silently treats the open vocabulary as closed.
+
+        The `any_of` options come first, in their order: such a slot declares no `range`
+        of its own, and the one `SchemaView` reports is the schema's `default_range`.
         """
-        out = [slot.range] if slot.range else []
-        out += [option.range for option in (slot.any_of or []) if option.range]
+        out = [option.range for option in (slot.any_of or []) if option.range]
+        out += [slot.range] if slot.range else []
         seen: dict[str, None] = {}
         for name in out:
             seen.setdefault(str(name), None)
@@ -238,17 +360,8 @@ class Schema:
         offered the model nothing but `local_id` for every class, and `cast` skipped the
         coercion branch its own docstring names, writing "31" into an integer slot.
         """
-        out: list[str] = []
-        for candidate in self.ranges(slot):
-            inner = self.attributes(candidate).get("value") if candidate in self else None
-            if inner is not None and self.resolves_to(candidate, "ExtractedValue"):
-                # `Any` comes from the base `ExtractedValue.value`; a subclass narrows it
-                # through `slot_usage`, and carrying the base range forward would make every
-                # wrapper look like an open vocabulary.
-                out += [r for r in self.ranges(inner) if r != "Any"] or ["string"]
-            else:
-                out.append(candidate)
-        return list(dict.fromkeys(out))
+        inner = self.value_slot(slot)
+        return self.ranges(inner if inner is not None else slot) or ["string"]
 
     def is_multivalued(self, class_name: str, slot: str) -> bool:
         """Whether this slot holds several values, read through its wrapper.
@@ -265,23 +378,15 @@ class Schema:
         attribute = self.attributes(class_name).get(slot)
         if attribute is None:
             return False
-        if attribute.multivalued:
-            return True
-        for candidate in self.ranges(attribute):
-            inner = self.attributes(candidate).get("value") if candidate in self else None
-            if (
-                inner is not None
-                and self.resolves_to(candidate, "ExtractedValue")
-                and inner.multivalued
-            ):
-                return True
-        return False
+        inner = self.value_slot(attribute)
+        return bool((inner if inner is not None else attribute).multivalued)
 
     def classify(self, name: str, slot: SlotDefinition) -> SlotKind:
         """Classify one slot by how a reviewer must treat it.
 
         identifier -- the generated `local_id`; not reviewable.
-        evidence   -- range resolves to `ExtractedValue`, so it carries value + evidence.
+        evidence   -- a slot a model fills, carried wrapped (value + evidence); the
+                      wrapped view (`extraction()`) only.
         nested     -- range is another class the record OWNS; recurse into it.
         reference  -- range is another class the record only points AT, carried as that
                       class's `local_id`. Reviewable, but the schema records no evidence.
@@ -310,14 +415,14 @@ class Schema:
         """
         if name == LOCAL_ID:
             return "identifier"
+        if self.value_slot(slot) is not None:
+            return "evidence"
 
         slot_range = slot.range
         if not isinstance(slot_range, str):
             return "native"
-        if slot_range not in self.classes:
+        if slot_range not in self._defined:
             return "native"
-        if self.resolves_to(slot_range, EXTRACTED_VALUE):
-            return "evidence"
         if slot.inlined or slot.inlined_as_list:
             return "nested"
         return "reference"
@@ -357,6 +462,13 @@ class Schema:
         return class_name
 
 
+def extraction() -> Schema:
+    """The study record as pondie's stages carry it, wrapped. Loaded once per process."""
+    from pondie.schema import RECORD
+
+    return _load(str(Path(RECORD).resolve()), True)
+
+
 def load(path: Path | str) -> Schema:
     """The schema at `path`, loaded once per process.
 
@@ -364,12 +476,12 @@ def load(path: Path | str) -> Schema:
     `load(str(p))` are two entries and two `SchemaView`s, which is the 0.6s this cache
     exists to spend once.
     """
-    return _load(str(Path(path).expanduser().resolve()))
+    return _load(str(Path(path).expanduser().resolve()), False)
 
 
 @functools.lru_cache(maxsize=4)
-def _load(resolved: str) -> Schema:
-    return Schema(resolved)
+def _load(resolved: str, wrapped: bool) -> Schema:
+    return Schema(resolved, wrapped)
 
 def entity_lists(schema: "Schema") -> dict[str, str]:
     """Payload key -> dotted path to the Study attribute holding the inlined list.

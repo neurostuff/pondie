@@ -18,7 +18,7 @@ from pondie.extraction.record import fix
 from pondie.schema import reader
 import pondie.schema as schema_pkg
 
-_SCH = reader.load(schema_pkg.EXTRACTION)
+_SCH = reader.extraction()
 
 
 def test_the_declared_repair_order_holds():
@@ -732,7 +732,7 @@ def test_a_single_valued_enum_is_offered_as_a_choice_not_a_list():
     from pondie.schema import reader
     import pondie.schema as schema_pkg
 
-    sch = reader.load(schema_pkg.EXTRACTION)
+    sch = reader.extraction()
     body = list(template_for(sch, "Acquisition").values())[0][0]
 
     assert body["brain_coverage"] == "one of: whole_brain | partial"
@@ -753,7 +753,7 @@ def test_a_one_item_list_for_a_single_valued_slot_is_unwrapped():
     from pondie.schema import reader
     import pondie.schema as schema_pkg
 
-    sch = reader.load(schema_pkg.EXTRACTION)
+    sch = reader.extraction()
 
     assert values.shape(sch, "Acquisition", "brain_coverage", ["whole_brain"]) == "whole_brain"
     assert values.shape(sch, "Acquisition", "brain_coverage", "partial") == "partial"

@@ -42,7 +42,7 @@ from pondie.extraction.record.effect import (
     levels_a_cell_may_name,
     terms_in_scope,
 )
-from pondie.extraction.record.validate import EXTRACTION_SCHEMA, Validator
+from pondie.extraction.record.validate import Validator
 from pondie.extraction.repair import guard as edit_module
 from pondie.extraction.repair.guard import UNRESTRICTED, Edit, Refusal, refusals
 from pondie.extraction.repair.propose import candidates, existing, sweep_order
@@ -669,7 +669,7 @@ def run(
     # `text`, not None: passing None disables `check_span`'s span verification, which is the
     # one check that catches a bad offset written by this pass -- switched off inside the
     # function whose job is to report what the attempt broke.
-    checker_schema = reader.load(EXTRACTION_SCHEMA)
+    checker_schema = reader.extraction()
     report.introduced = Validator(checker_schema, text or None).diff(before, record)
     if report.written or report.adjudicated:
         # A repaired record is not the record the extractor produced, and saying otherwise

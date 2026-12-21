@@ -574,7 +574,7 @@ def main() -> int:
             try:
                 _SCH
             except NameError:
-                _SCH = reader.load(schema.EXTRACTION)
+                _SCH = reader.extraction()
             fix.unwrap_singleton_lists(body, _SCH)
             fix.link_entities_by_name(body, _SCH)
             fix.drop_redundant_cell_levels(body)

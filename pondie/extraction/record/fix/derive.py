@@ -71,7 +71,7 @@ def modality_subclasses() -> dict[str, str]:
     arrives with its own subclass already attached. Shared with `repair.guard`, which mints
     acquisitions and owes them the same type the builder derives here.
     """
-    modality_enum = reader.load(schema.EXTRACTION).enums.get("Modality")
+    modality_enum = reader.extraction().enums.get("Modality")
     modality = (modality_enum.permissible_values or {}) if modality_enum else {}
     return {
         name: str(spec["instantiates"][0]).split(":")[-1]

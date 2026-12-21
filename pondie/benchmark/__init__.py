@@ -211,7 +211,7 @@ def run(
     Returns a `Result` rather than printing one: a caller that wants text calls `.report()`,
     a test asserts on `.direction.accuracy` or on one `FieldScore`.
     """
-    schema = reader.load(scoring.SCHEMA)
+    schema = reader.extraction()
 
     papers = scored = correct = reviewed = 0
     skipped: list[str] = []

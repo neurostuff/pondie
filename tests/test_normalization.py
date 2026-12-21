@@ -563,7 +563,7 @@ def test_every_normalized_module_names_a_field_and_a_vocabulary():
     from pondie import normalization, schema
     from pondie.schema import reader
 
-    extraction = reader.load(schema.EXTRACTION)
+    extraction = reader.extraction()
     for name in normalization.NORMALIZED:
         module = importlib.import_module(f"pondie.normalization.{name}")
         assert isinstance(module.VOCABULARY, str) and module.VOCABULARY, name
@@ -576,12 +576,14 @@ def test_the_sibling_slots_are_gone_and_the_sidecar_is_declared():
     extracted value carries. A record that still wrote them would fail the schema."""
 
     from pondie import schema
+    from pondie.formats import values
     from pondie.schema import reader
 
-    extraction = reader.load(schema.EXTRACTION)
+    extraction = reader.extraction()
     assert extraction.attributes("Group").get("age_unit_normalized") is None
     assert extraction.attributes("CategoryDistribution").get("category_normalized") is None
-    assert extraction.attributes("ExtractedValue").get("normalized") is not None
+    assert "normalized" in values.WRAPPER_KEYS
+    assert "path" not in extraction.attributes("Normalization")
 
 
 def test_a_group_whose_age_was_not_reported_has_no_unit_either():

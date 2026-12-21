@@ -21,7 +21,7 @@ from pondie.formats import text_index
 from pondie.schema import reader
 
 root, label, records = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
-sch = reader.load(schema.EXTRACTION)
+sch = reader.extraction()
 
 
 def kind(message: str) -> str:

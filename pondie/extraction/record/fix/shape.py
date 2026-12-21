@@ -538,9 +538,7 @@ def _lift_from_wrapper(
     declared: Mapping[str, Any], sch: Schema, path: str,
 ) -> list[str]:
     """Move the owner's slots out of one of its field wrappers."""
-    own = set(WRAPPER_KEYS) | {"value"}
-    for wrapper_class in sch.ranges(attribute):
-        own |= set(sch.attributes(wrapper_class) or {})
+    own = set(WRAPPER_KEYS) | set(values.WRAPPER_KEYS)
     fixed: list[str] = []
     for stray in [k for k in wrapper if k not in own and k in declared and k != key]:
         if _settle(node, stray, wrapper[stray]):

@@ -46,7 +46,6 @@ from pondie.schema.reader import Schema
 REPO = paths.REPO
 #: The schema is a submodule of this repository, not the parent directory this
 #: module used to sit in.
-EXTRACTION_SCHEMA = schema.EXTRACTION
 README = schema.GUIDES / "extraction-readme.md"
 
 # Payload keys merge_payloads() accepts are read from the schema through the same
@@ -170,22 +169,18 @@ def _foci(points: Sequence[Mapping[str, Any]]) -> str:
     return " ".join(shown) if shown else "none parsed"
 
 
-def enum_of(sch: Schema, range_name: str):
-    """(permissible values, closed, multivalued) if `range_name` wraps a vocabulary.
+def enum_of(sch: Schema, spec):
+    """(permissible values, closed, multivalued) if wrapped slot `spec` holds a vocabulary.
 
-    The wrappers are generated one per vocabulary and keep storage's own range, so
-    whether a field is closed is readable here rather than guessable: a bare range
-    is closed, an `any_of: [<Enum>, string]` keeps the escape hatch. Getting this
+    The wrapper holds the record slot's own range, so whether a field is closed is
+    readable here rather than guessable: a bare range is closed, an
+    `any_of: [<Enum>, string]` keeps the escape hatch. Getting this
     wrong in the prompt is expensive in both directions -- a closed field filled
     with free text is rejected by storage, and an open field forced to the nearest
     permissible value destroys the evidence that the vocabulary is short a value.
     """
 
-    if range_name not in sch:
-        return None
-    # The induced slot, so `slot_usage` is already applied: that is exactly where a
-    # wrapper narrows `value` from the `Any` it inherits down to its own vocabulary.
-    value = sch.attributes(range_name).get("value")
+    value = sch.value_slot(spec)
     if value is None:
         return None
     named = [r for r in sch.ranges(value) if r in sch.enums]
@@ -228,7 +223,7 @@ def render_schema(sch: Schema, names: set[str], study_keep: list[str]) -> str:
         for attr, spec in attributes.items():
             kind = sch.classify(attr, spec)
             ranges = sch.ranges(spec) or ["string"]
-            bits = [ranges[0]]
+            bits = [sch.wrapper_name(spec) or ranges[0]]
             if spec.multivalued:
                 bits.append("multivalued")
             if spec.required:
@@ -254,7 +249,7 @@ def render_schema(sch: Schema, names: set[str], study_keep: list[str]) -> str:
                 )
 
             line = f"- `{attr}` ({', '.join(bits)}): {_wrap(spec.description or '')}"
-            vocabulary = enum_of(sch, ranges[0])
+            vocabulary = enum_of(sch, spec)
             if vocabulary:
                 values, closed, multivalued = vocabulary
                 joined = " | ".join(values)
@@ -992,7 +987,7 @@ def build_prompt(
 ) -> Prompt:
     """`evidence_format` applies when `evidence` is on; `indexed` numbers the paper's
     sentences, which `evidence.cited.expand` reads back with the same splitter."""
-    sch = reader.load(EXTRACTION_SCHEMA)
+    sch = reader.extraction()
     names, study_keep = mode_classes(sch, MODE_SCHEMA.get(mode, mode))
     form = evidence_format if evidence else "none"
 
@@ -1408,7 +1403,7 @@ def dangling_references(payload: Mapping[str, Any], existing: Collection[str] = 
     body = {k: v for k, v in payload.items() if k not in ("study", "omitted")}
     body |= dict(payload.get("study") or {})
     body["tables"] = [{"local_id": local_id} for local_id in existing]
-    problems = check_local_ids(body, reader.load(EXTRACTION_SCHEMA))
+    problems = check_local_ids(body, reader.extraction())
     if not problems:
         return []
     return [

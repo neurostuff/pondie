@@ -39,7 +39,7 @@ def main() -> int:
     ap.add_argument("runs", nargs="+")
     ap.add_argument("--examples", type=int, default=2)
     args = ap.parse_args()
-    ext = reader.load(schema.EXTRACTION)
+    ext = reader.extraction()
     for run in args.runs:
         run_dir = paths.run(run)
         records = sorted((run_dir / "records").glob("*.extraction.json"))

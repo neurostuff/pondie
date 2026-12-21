@@ -28,7 +28,6 @@ from pondie.extraction.record import direction, ids, spans as span_tools
 from pondie.extraction.record.fix import derive, shape
 from pondie.extraction.record.effect import terms_in_scope
 from pondie.extraction.record.ids import label_of
-from pondie.extraction.record.validate import EXTRACTION_SCHEMA
 from pondie.extraction.repair import propose
 from pondie.extraction.repair.propose import flat
 from pondie.formats import values
@@ -364,7 +363,7 @@ class EditLog:
 @functools.lru_cache(maxsize=1)
 def ADDRESSABLE() -> frozenset[str]:
     """Classes a record addresses by `local_id`, read from the extraction projection."""
-    schema = reader.load(EXTRACTION_SCHEMA)
+    schema = reader.extraction()
     return frozenset(name for name in schema.classes if "local_id" in schema.attributes(name))
 
 

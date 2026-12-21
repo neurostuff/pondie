@@ -32,7 +32,7 @@ def wrappers(node, out):
 
 def main() -> int:
     pmid, runs = sys.argv[1], sys.argv[2:]
-    sch = reader.load(schema.EXTRACTION)
+    sch = reader.extraction()
     for run in runs:
         run_dir = paths.run(run)
         raw_path = run_dir / "payloads" / pmid / "raw" / "single.json"

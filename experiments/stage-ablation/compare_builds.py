@@ -66,7 +66,7 @@ def _lists(record: dict) -> Counter:
 
 
 def diff(before: str, after: str) -> None:
-    sch = reader.load(schema.EXTRACTION)
+    sch = reader.extraction()
     root = paths.DATA / "compare"
     totals = Counter()
     for run_dir in sorted((root / before).iterdir()):

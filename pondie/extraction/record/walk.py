@@ -63,16 +63,12 @@ class Slot:
         return declared if isinstance(declared, str) else None
 
     def declared_value(self, schema: Schema) -> SlotDefinition | None:
-        """The wrapper class's own `value` slot: where cardinality and range really live.
+        """What the wrapper's `value` holds: where cardinality and range really live.
 
-        A field's `attribute.range` is the wrapper (`ExtractedString`), not the value. Five
-        repairs need the inner declaration and each reached for it differently; this is the
-        one way to ask.
+        A wrapped slot is single-valued, since one wrapper holds a list; five repairs need
+        the inner declaration and each reached for it differently. This is the one way to ask.
         """
-        wrapper = self.range
-        if wrapper is None:
-            return None
-        return (schema.attributes(wrapper) or {}).get("value")
+        return schema.value_slot(self.attribute)
 
 
 @dataclass(frozen=True, eq=False)

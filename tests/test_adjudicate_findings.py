@@ -10,7 +10,7 @@ import pytest
 
 from pondie.extraction.models import Cost, ModelReply
 from pondie.extraction.record.fix import link
-from pondie.extraction.record.validate import EXTRACTION_SCHEMA, Validator
+from pondie.extraction.record.validate import Validator
 from pondie.extraction.repair import stage
 from pondie.formats import values
 from pondie.schema import reader
@@ -30,7 +30,7 @@ def _v(value):
 
 
 def _sch():
-    return reader.load(EXTRACTION_SCHEMA)
+    return reader.extraction()
 
 
 def _answering(*resolutions):

@@ -240,7 +240,7 @@ def main() -> int:
     ap.add_argument("--records", required=True, help="glob reaching *.extraction.json")
     args = ap.parse_args()
 
-    ext, sto = reader.load(schema.EXTRACTION), reader.load(schema.STORAGE)
+    ext, sto = reader.extraction(), reader.load(schema.STORAGE)
     errs, warns = Counter(), Counter()
     err_papers, warn_papers = defaultdict(set), defaultdict(set)
     purpose_when_cited = Counter()

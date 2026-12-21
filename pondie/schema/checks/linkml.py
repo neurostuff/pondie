@@ -1,14 +1,13 @@
-"""Check that both schemas are well-formed LinkML, and report their rules.
+"""Check that the record schema is well-formed LinkML, and report its rules.
 
 The other checks read the YAML directly and so cannot see a construct LinkML
 would reject: a misspelled `value_presence`, a rule naming a slot the class does
 not have, an import that does not resolve. Loading through SchemaView is what
 makes those errors surface, because it is the loader the ecosystem uses.
 
-Rules get a line each. They are the only constraints stated in storage and
-dropped by the projection, so `pondie.extraction.record.validate` evaluates them against
-extraction records; listing them here is how a rule that stops being enforced
-becomes visible.
+Rules get a line each. A wrapped value hides them from a generic validator, so
+`pondie.extraction.record.validate` evaluates them itself; listing them here is how a rule
+that stops being enforced becomes visible.
 
 Usage:
     python3 -m pondie.schema.checks.linkml
@@ -21,9 +20,9 @@ from pathlib import Path
 
 from linkml_runtime.utils.schemaview import SchemaView
 
-from pondie.schema import EXTRACTION, STORAGE
+from pondie.schema import STORAGE
 
-SCHEMAS = (STORAGE, EXTRACTION)
+SCHEMAS = (STORAGE,)
 
 
 def report(path: Path) -> list[str]:
@@ -89,7 +88,7 @@ def main() -> int:
             print(f"  - {problem}")
         return 1
 
-    print("\nBoth schemas load and every rule names slots its class has.")
+    print("\nThe record loads and every rule names slots its class has.")
     return 0
 
 

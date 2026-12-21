@@ -25,7 +25,7 @@ def main() -> int:
     ap.add_argument("--records", default="records")
     ap.add_argument("--detail", action="store_true")
     args = ap.parse_args()
-    sch = reader.load(schema.EXTRACTION)
+    sch = reader.extraction()
     for run in args.runs:
         root = paths.run(run)
         counts, refs, valid, clean, total = Counter(), Counter(), 0, 0, 0

@@ -64,7 +64,6 @@ def test_the_cache_key_changes_with_the_stage_effort(tmp_path):
 
 def test_the_adjudicator_takes_the_effort_it_is_given():
     """It hardcoded `low`, whatever the run asked of `repair`."""
-    from pondie.extraction.record.validate import EXTRACTION_SCHEMA
     from pondie.extraction.repair import stage
     from pondie.schema import reader
 
@@ -80,6 +79,6 @@ def test_the_adjudicator_takes_the_effort_it_is_given():
         seen.append(call.effort)
         return ModelReply(payload={"resolutions": []}, cost=Cost(calls=1))
 
-    stage.adjudicate(record, reader.load(EXTRACTION_SCHEMA), "a paper", caller,
+    stage.adjudicate(record, reader.extraction(), "a paper", caller,
                      study_id="S1", model="m", report=stage.Report(), effort="medium")
     assert seen == ["medium"]

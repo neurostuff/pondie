@@ -1106,7 +1106,7 @@ def test_the_repair_stage_edits_against_the_schema_it_checks_against():
     from pondie.extraction import stages
 
     source = inspect.getsource(stages.Repair.run)
-    assert "reader.load(EXTRACTION_SCHEMA)" in source
+    assert "reader.extraction()" in source
     assert "schema.STORAGE" not in source
 
 
@@ -1115,10 +1115,9 @@ def test_a_wrapper_is_resolved_to_what_it_wraps(storage_schema):
     class name and concludes "reference". Two consumers did that independently: `nu_type`
     offered nothing but `local_id` for every class, and `cast` skipped the coercion branch
     its own docstring names."""
-    from pondie.extraction.record.validate import EXTRACTION_SCHEMA
     from pondie.schema import reader
 
-    schema = reader.load(EXTRACTION_SCHEMA)
+    schema = reader.extraction()
     assert schema.value_ranges(schema.attributes("InferenceSettings")["tfce_used"]) == ["boolean"]
     assert schema.value_ranges(schema.attributes("Group")["acquired_count"]) == ["integer"]
     assert schema.value_ranges(schema.attributes("Region")["name"]) == ["string"]
@@ -1133,11 +1132,10 @@ def test_a_string_answer_lands_in_the_type_its_slot_declares(storage_schema):
     """The model answers in the paper's words: "true" for a boolean, "31" for a count. Eight
     of eleven findings on the first paper where the proposer could write values were this --
     `ExtractedBoolean.value must be a boolean, got str`."""
-    from pondie.extraction.record.validate import EXTRACTION_SCHEMA
     from pondie.formats import values as value_tools
     from pondie.schema import reader
 
-    schema = reader.load(EXTRACTION_SCHEMA)
+    schema = reader.extraction()
     assert value_tools.cast(schema, "InferenceSettings", "tfce_used", "true") is True
     assert value_tools.cast(schema, "Group", "acquired_count", "31") == 31
     assert value_tools.cast(schema, "Group", "age_mean", "24.6") == 24.6

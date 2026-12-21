@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import pytest
 
+from conftest import wrapped_slot
 from pondie import schema
 from pondie import schema
 from pondie.extraction.record import builder, fix
@@ -105,7 +106,7 @@ def test_a_scalar_where_an_enum_list_belongs_is_an_error(extraction_schema: dict
             "value_source": "reported",
             "evidence": {"status": "not_found"},
         },
-        "ExtractedResponseModalityList",
+        wrapped_slot(validator.schema, "ExtractedResponseModalityList"),
         "Study.tasks[0].response_modality",
     )
     assert [e for e in validator.errors if "must be a list of ResponseModality" in e]

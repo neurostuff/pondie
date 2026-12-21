@@ -82,10 +82,10 @@ class _Builder:
         own = [] if definition is not None and definition.abstract else [name]
         return {"anyOf": [self.ref(c) for c in own + concrete]}
 
-    def wrapper(self, name: str) -> dict[str, Any]:
-        key = f"{name}__wrapper"
+    def wrapper(self, spec: Any) -> dict[str, Any]:
+        key = f"{self.sch.wrapper_name(spec)}__wrapper"
         if key not in self.defs:
-            value = (self.sch.attributes(name) or {}).get("value")
+            value = self.sch.value_slot(spec)
             typed = _value_type(self.sch, self.sch.ranges(value) if value else ["string"],
                                 bool(value is not None and value.multivalued))
             extracted = {"extraction_status": {"type": "string", "enum": ["extracted"]},
@@ -113,7 +113,7 @@ class _Builder:
         if name == self.sch.type_designator(owner):
             return {"type": "string", "enum": [owner]}
         if kind == "evidence":
-            return self.wrapper(ranges[0])
+            return self.wrapper(spec)
         if kind == "nested":
             node = self.nested(ranges[0])
         elif kind in ("reference", "identifier"):
@@ -157,7 +157,7 @@ def for_single(evidence: str) -> dict[str, Any]:
     """`single` against the extraction schema, built once per run."""
     from pondie.schema import reader
 
-    return single(reader.load(schema.EXTRACTION), evidence)
+    return single(reader.extraction(), evidence)
 
 
 def _shared_enums(node: Any, defs: dict[str, Any]) -> Any:

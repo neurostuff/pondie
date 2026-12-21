@@ -36,7 +36,6 @@ from pondie.schema.reader import Schema
 
 #: The schema is a submodule of this repository, not the parent directory this
 #: module used to sit in.
-EXTRACTION_SCHEMA = schema.EXTRACTION
 
 
 
@@ -312,7 +311,7 @@ def build(
     normalized, digest, sections = text_index.load(text_path)
     report = BuildReport()
 
-    sch = reader.load(EXTRACTION_SCHEMA)
+    sch = reader.extraction()
     body, merge_notes = merge_payloads(payload_dir)
     report.payload_notes += merge_notes
     # Nothing here prints. Every repair is the model getting the wrapper shape wrong or the

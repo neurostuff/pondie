@@ -35,7 +35,7 @@ ValueSource = Literal["reported", "generated"]
 #: `not_applicable` belongs to a `not_reported` field only: there is no value to support.
 #: `not_found` is an extracted or generated value with no supporting span -- for a value
 #: read off the paper a defect a reviewer should see, for one code computed (`generated`)
-#: the expected state. Per `EvidenceStatus` in extraction-evidence.yaml.
+#: the expected state. Per `EvidenceStatus` in the record schema's evidence.yaml.
 EvidenceStatus = Literal["present", "not_found", "not_applicable"]
 
 #: `not_reported` is a positive assertion that the paper is silent. It is NOT the same as
@@ -51,6 +51,11 @@ UnreportedReason = Literal["ambiguous", "outside_text", "cited_elsewhere", "unde
 
 #: The key that makes a mapping a wrapper. Structural, so it is checked and not inferred.
 MARKER = "extraction_status"
+
+#: Every key a wrapper may carry. `normalized` is the per-value normalization sidecar.
+WRAPPER_KEYS = frozenset(
+    {"extraction_status", "value", "value_source", "unreported_reason", "evidence", "normalized"}
+)
 
 
 class Evidence(BaseModel):

@@ -33,9 +33,9 @@ jobs:
       # Plural folding; the lexical-layer test needs the corpus.
       - run: python -m nltk.downloader wordnet
 
-      # The working schema is projected at run time from the study record, so there is no
-      # generated tree to check; field provenance and parameter priorities are study-schema's
-      # own tests now. What is left to check here is that both load as LinkML.
+      # pondie reads the study record itself (`reader.extraction()` is a view of it), so
+      # there is no generated tree to check; field provenance and parameter priorities are
+      # study-schema's own tests. What is left to check here is that the record loads.
       - name: LinkML well-formed
         run: python -m pondie.schema.checks.linkml
 

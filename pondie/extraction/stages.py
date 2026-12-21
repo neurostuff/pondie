@@ -168,9 +168,10 @@ def prompt_digest() -> str:
         Path(worked.__file__),
         schema.GUIDES / "extraction-readme.md",
         schema.GUIDES / "representing-models.md",
-        # The working schema, whose descriptions are the instructions: projected from the
-        # study record, so its files change when the record or the projection does.
-        *sorted(schema.EXTRACTION.parent.rglob("*.yaml")),
+        # The record, whose descriptions are the instructions, and the reader that says
+        # which of its slots a reply wraps.
+        *sorted(schema.LINKML.rglob("*.yaml")),
+        Path(reader.__file__),
     ]
     return pipeline.digest_of(
         {
@@ -537,16 +538,14 @@ class _ModelPass(_Base):
         # reference names may yet be declared.
         table_map = table_ids(paper) if tables.is_file() else None
         try:
-            for stages, schema_path in (
-                (self.repair_stage, schema.STORAGE),
-                (fix.AT_MERGE, render.EXTRACTION_SCHEMA),
+            for stages, sch in (
+                (self.repair_stage, reader.load(schema.STORAGE)),
+                (fix.AT_MERGE, reader.extraction()),
             ):
                 if stages:
                     fix.apply_all(
                         judged,
-                        fix.Context(
-                            schema=reader.load(schema_path), parse=parse, table_map=table_map
-                        ),
+                        fix.Context(schema=sch, parse=parse, table_map=table_map),
                         stage=stages,
                     )
         except Exception:  # noqa: BLE001 -- a repair that cannot run here judges nothing
@@ -624,7 +623,7 @@ def _missing_ids(payload: Mapping[str, Any], existing: Collection[str]) -> list[
     body |= dict(payload.get("study") or {})
     body["tables"] = [{"local_id": i} for i in existing]
     found: dict[str, None] = {}
-    for problem in check_local_ids(body, reader.load(render.EXTRACTION_SCHEMA)):
+    for problem in check_local_ids(body, reader.extraction()):
         hit = _UNKNOWN.search(problem)
         if hit:
             found.setdefault(hit.group(1))
@@ -977,7 +976,7 @@ class Fill(_Base):
         if not targets:
             return self._skip(paper, "no payloads to fill")
 
-        sch = reader.load(render.EXTRACTION_SCHEMA)
+        sch = reader.extraction()
         text = _paper_text(paper, settings)
         indexed = _evidence_form(settings) == "indexed"
         instructions = slots.SYSTEM + (slots.CITE_RULE if indexed else "")
@@ -1331,7 +1330,7 @@ class Build(_Base):
 
         try:
             validator = validate.Validator(
-                reader.load(schema.EXTRACTION),
+                reader.extraction(),
                 paper.text.read_text(encoding="utf-8", errors="replace"),
             )
             validator.check_record(record)
@@ -1366,7 +1365,6 @@ class Repair(_Base):
             return self._skip(paper)
 
         from pondie.extraction import repair as repair_pass
-        from pondie.extraction.record.validate import EXTRACTION_SCHEMA
         from pondie.schema import reader
 
         record_path = settings.records / f"{paper.study_id}.extraction.json"
@@ -1403,7 +1401,7 @@ class Repair(_Base):
         report = repair_pass.run(
             record,
             text,
-            reader.load(EXTRACTION_SCHEMA),
+            reader.extraction(),
             study_id=paper.study_id,
             proposer=proposer,
             caller=caller if settings.adjudicate else None,
