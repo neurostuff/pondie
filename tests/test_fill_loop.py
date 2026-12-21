@@ -13,10 +13,12 @@ from __future__ import annotations
 
 from pondie import schema
 from pondie.extraction.prompt import fill
+from pondie.formats import values
+from pondie.schema import sidecar
 
 
 def group(**slots):
-    return {"groups": [{"local_id": "g1", **slots}]}
+    return sidecar.own({"groups": [{"local_id": "g1", **slots}]})
 
 
 def ids(rows):
@@ -68,11 +70,11 @@ def test_answering_shrinks_the_open_set(extraction_schema):
     after = ids(fill.unsettled(doc, extraction_schema))
     assert (filled, reasoned, dropped) == (1, 1, 0)
     assert len(after) == len(before) - 2
-    assert doc["groups"][0]["species"]["value"] == "human"
+    assert values.unown(doc)["groups"][0]["species"]["value"] == "human"
     # PLAIN is the prompt's word for the ordinary case, not a schema value: it lands as the
     # bare status, which already says the attribute was examined and nothing was found.
-    assert "unreported_reason" not in doc["groups"][0]["age_median"]
-    assert doc["groups"][0]["age_median"]["extraction_status"] == "not_reported"
+    assert "unreported_reason" not in values.unown(doc)["groups"][0]["age_median"]
+    assert values.unown(doc)["groups"][0]["age_median"]["extraction_status"] == "not_reported"
 
 
 def test_an_answer_under_an_id_that_was_not_asked_is_discarded(extraction_schema):
@@ -84,7 +86,7 @@ def test_an_answer_under_an_id_that_was_not_asked_is_discarded(extraction_schema
         doc, {"groups[g1].invented_slot": {"value": "x"}}, open_ids
     )
     assert (filled, reasoned, dropped) == (0, 0, 1)
-    assert "invented_slot" not in doc["groups"][0]
+    assert "invented_slot" not in values.unown(doc)["groups"][0]
 
 
 def test_an_answer_that_is_neither_a_value_nor_a_reason_is_discarded(extraction_schema):
@@ -143,7 +145,7 @@ def test_a_singular_nested_object_takes_no_subscript(extraction_schema):
 
     filled, reasoned, dropped = fill.apply_fill(doc, {direction: {"value": "positive"}}, rows)
     assert (filled, reasoned, dropped) == (1, 0, 0)
-    cell = doc["analyses"][0]["effect"]["cells"][0]
+    cell = values.unown(doc)["analyses"][0]["effect"]["cells"][0]
     assert cell["direction"]["value"] == "positive"
 
 
@@ -193,7 +195,7 @@ def test_a_held_value_is_never_overwritten_even_if_it_is_offered(extraction_sche
         doc, {path: {"unreported_reason": "ambiguous"}}, [path]
     )
     assert (filled, reasoned, dropped) == (0, 0, 1)
-    assert doc["analyses"][0]["effect"]["cells"][0]["direction"] == "positive"
+    assert values.unown(doc)["analyses"][0]["effect"]["cells"][0]["direction"] == "positive"
 
 
 def test_an_undetermined_slot_is_still_revisable(extraction_schema):
@@ -205,7 +207,7 @@ def test_an_undetermined_slot_is_still_revisable(extraction_schema):
     path = "groups[g1].age_median"
     filled, reasoned, dropped = fill.apply_fill(doc, {path: {"value": 41}}, [path])
     assert (filled, reasoned, dropped) == (1, 0, 0)
-    assert doc["groups"][0]["age_median"]["value"] == 41
+    assert values.unown(doc)["groups"][0]["age_median"]["value"] == 41
 
 
 def test_a_reason_outside_the_vocabulary_leaves_the_slot_untouched(extraction_schema):
@@ -222,7 +224,7 @@ def test_a_reason_outside_the_vocabulary_leaves_the_slot_untouched(extraction_sc
         doc, {"groups[g1].age_mean": {"unreported_reason": "silent"}}, open_ids
     )
     assert (filled, reasoned, dropped) == (0, 0, 1)
-    assert "age_mean" not in doc["groups"][0]
+    assert "age_mean" not in values.unown(doc)["groups"][0]
     assert "groups[g1].age_mean" in ids(fill.unsettled(doc, extraction_schema))
 
 
@@ -237,7 +239,7 @@ def test_plain_silence_is_written_as_the_bare_status(extraction_schema):
         doc, {"groups[g1].age_mean": {"unreported_reason": fill.PLAIN}}, open_ids
     )
     assert (filled, reasoned, dropped) == (0, 1, 0)
-    held = doc["groups"][0]["age_mean"]
+    held = values.unown(doc)["groups"][0]["age_mean"]
     assert held == {"extraction_status": "not_reported", "evidence": {"status": "not_applicable"}}
     assert "groups[g1].age_mean" not in ids(fill.unsettled(doc, extraction_schema))
     assert fill.PLAIN not in fill.VOCABULARY

@@ -14,7 +14,7 @@ from __future__ import annotations
 from study_schema.spaces import MNI, OTHER, RULES, SPACES, TAL, normalize_space
 
 from pondie.normalization._lexicon import Decision, field_report
-from pondie.formats import record_links
+from pondie.formats import record_links, values
 from pondie.normalization._records import value_of
 
 VALUES = SPACES
@@ -49,15 +49,15 @@ def report(patterns: tuple[str, ...] | None = None) -> str:
 
 def resolve(analysis: dict, record: dict, points_by_key: dict | None = None) -> Decision:
     """The analysis's space, from the most authoritative source that answers."""
-    own = normalize(value_of(analysis.get("coordinate_space")))
+    own = normalize(value_of(values.at(analysis, "coordinate_space")))
     if own:
         return own
 
-    wanted = {str(t) for t in (value_of(analysis.get("tables"), True) or [])}
+    wanted = {str(t) for t in (value_of(values.at(analysis, "tables"), True) or [])}
     seen = {
-        normalize(value_of(t.get("coordinate_space"))).value
+        normalize(value_of(values.at(t, "coordinate_space"))).value
         for t in (record.get("tables") or [])
-        if isinstance(t, dict) and str(value_of(t.get("local_id"))) in wanted
+        if isinstance(t, dict) and str(value_of(values.at(t, "local_id"))) in wanted
     }
     seen.discard(None)
     if len(seen) == 1:

@@ -15,7 +15,8 @@ from pondie.extraction.models import (
 from pondie.extraction.prompt import fill, render
 from pondie.extraction.record.fix import shape
 from pondie.extraction.record.validate import Validator
-from pondie.schema import reader
+from pondie.formats import values
+from pondie.schema import reader, sidecar
 
 
 def _v(value, source="reported"):
@@ -49,10 +50,10 @@ def test_code_filled_slots_validate():
     `not_applicable` evidence (or `derived`, no evidence), which the schema forbids: 354 of
     565 errors on one 55-paper run. The normalized demographics are sidecars now, and a
     sidecar the validator does not know is the same fault in a new place."""
-    record = {"local_id": "S1", "groups": [_group()]}
+    record = sidecar.own({"local_id": "S1", "groups": [_group()]})
     normalization.apply_derived(record)
     normalization.apply_normalized(record)
-    group = record["groups"][0]
+    group = values.unown(record)["groups"][0]
     for slot in ("is_healthy", "other_characteristics"):
         assert group[slot]["value_source"] == "generated", slot
         assert group[slot]["evidence"] == {"status": "not_found"}, slot
@@ -138,8 +139,8 @@ def test_a_parents_slot_in_any_child_moves_up():
     """Not only an analysis's slots under `effect`: an Effect's `kind` filed in a cell."""
     effect = {"cells": [{"term": "trm_group", "kind": _v("contrast")}]}
     body = {"analyses": [{"local_id": "ana_1", "effect": effect}]}
-    shape.lift_misnested(body, reader.extraction())
-    assert effect == {"cells": [{"term": "trm_group"}], "kind": _v("contrast")}
+    shape.lift_misnested(sidecar.own(body), reader.extraction())
+    assert values.unown(effect) == {"cells": [{"term": "trm_group"}], "kind": _v("contrast")}
 
 
 def test_entities_written_inside_a_sibling_keyed_by_their_ids_join_their_list():
@@ -175,8 +176,11 @@ def test_an_objects_slots_written_inside_its_field_wrapper_move_out():
     name = {**_v("cluster"), "definition": _v("a regression")}
     effect = {"kind": {**_v("contrast"), "statistic": _v("t")}, "cells": []}
     body = {"analyses": [{"local_id": "ana_1", "name": name, "effect": effect}]}
-    shape.lift_misnested(body, reader.extraction())
-    assert name == _v("cluster") and body["analyses"][0]["definition"] == _v("a regression")
+    shape.lift_misnested(sidecar.own(body), reader.extraction())
+    body = values.unown(body)
+    assert body["analyses"][0]["name"] == _v("cluster")
+    assert body["analyses"][0]["definition"] == _v("a regression")
+    effect = body["analyses"][0]["effect"]
     assert effect["kind"] == _v("contrast") and effect["statistic"] == _v("t")
 
 
@@ -218,7 +222,8 @@ def test_not_reported_written_as_a_value_becomes_the_status():
     """`Cell.direction: 'not_reported'` is not a permissible direction."""
     cell = {"term": "trm_group", "direction": _v("not_reported", "generated")}
     body = {"analyses": [{"local_id": "ana_1", "effect": {"cells": [cell]}}]}
-    shape.status_as_value(body, reader.extraction())
+    shape.status_as_value(sidecar.own(body), reader.extraction())
+    cell = values.unown(cell)
     assert cell["direction"]["extraction_status"] == "not_reported"
     assert cell["direction"]["evidence"] == {"status": "not_applicable"}
 
@@ -227,7 +232,8 @@ def test_not_reported_written_as_a_bare_value_becomes_the_status():
     """16701903 wrote `"direction": "not_reported"` with no wrapper at all."""
     cell = {"term": "trm_group", "direction": "not_reported"}
     body = {"analyses": [{"local_id": "ana_1", "effect": {"cells": [cell]}}]}
-    shape.status_as_value(body, reader.extraction())
+    shape.status_as_value(sidecar.own(body), reader.extraction())
+    cell = values.unown(cell)
     assert cell["direction"]["extraction_status"] == "not_reported"
 
 
@@ -270,8 +276,8 @@ def test_is_healthy_is_declared_and_uses_a_permissible_value_source():
 
     record = {"groups": [{"local_id": "g1", "medical_condition": {
         "value": ["obesity"], "extraction_status": "extracted"}}]}
-    apply(record)
-    written = record["groups"][0]["is_healthy"]
+    apply(sidecar.own(record))
+    written = values.unown(record)["groups"][0]["is_healthy"]
     assert written["value"] is False
     assert written["value_source"] in _VALUE_SOURCE
 

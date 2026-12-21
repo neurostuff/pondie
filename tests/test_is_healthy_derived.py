@@ -5,6 +5,8 @@ from __future__ import annotations
 import pytest
 
 from pondie.normalization.is_healthy import apply, derive, is_condition
+from pondie.formats import values
+from pondie.schema import sidecar
 
 
 def group(value, status="extracted", healthy=None):
@@ -55,7 +57,8 @@ def test_absent_field_is_unset():
 def test_apply_overrules_a_contradicting_model_value():
     """The case the change exists for: "healthy smokers" with nicotine dependence."""
     record = {"groups": [group(["nicotine dependence"], healthy=True)]}
-    tally = apply(record)
+    tally = apply(sidecar.own(record))
+    record = values.unown(record)
     assert record["groups"][0]["is_healthy"]["value"] is False
     # `generated`, not `derived`. `ValueSource` offers `reported` and `generated` and
     # nothing else, so `derived` was a validation error on every group this touched, and

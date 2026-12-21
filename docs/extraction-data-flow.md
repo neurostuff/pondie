@@ -56,10 +56,15 @@ continuous covariate. `fill` exists because `satisfy`'s shape — render a class
 records — is right for deciding what exists and wrong for finishing what already does.
 
 A payload is not yet a record, and the difference matters: entities refer to each other by
-document-local `local_id`, nothing is resolved, and a value may be in the wrong shape. Every
-value is an `ExtractedValue` wrapper, and **reading one is not `node["value"]`** — a wrapper
-distinguishes absent, `not_reported` and reported-empty, and conflating any two is a silent
-wrong answer. `values.value_of` is the only reader.
+document-local `local_id`, nothing is resolved, and a value may be in the wrong shape. The
+model writes every value as an `ExtractedValue` wrapper. Once decoded or loaded
+(`sidecar.own`), the value sits bare in its slot and the rest of the wrapper (status, source,
+evidence, `normalized`) sits beside it in its owner's `_evidence`, keyed by slot name, so a
+repair that moves an entity moves its evidence with it. Paths are computed only when the record
+is written (`sidecar.to_record`). **Reading a slot is not `node[key]`**: a `not_reported` slot
+holds `None`, like an absent one, and conflating them is a silent wrong answer. Read with
+`values.at(node, key)`, which gives a `Field`, a view of the wrapper, and write with
+`values.put` / `values.place`.
 
 ## 4. The record: merge, repair, warrant, check
 
@@ -91,8 +96,8 @@ asserted to satisfy `normalized[start:end] == span.text`.
    length, or every existing record's spans become wrong.
 2. **The parse is the only route to coordinates.** A thing that should carry foci must be a
    parse entry before the model passes run.
-3. **A wrapper is read through `values.value_of`.** Five modules once each wrote their own
-   unwrapper and disagreed at the edges.
+3. **A slot is read through `values.at` and `values.value_of`.** Five modules once each
+   wrote their own unwrapper and disagreed at the edges.
 4. **A repair decides nothing.** If two answers are possible, it reports.
 5. **A `local_id` is an address.** The review layer keys answers on
    `paper|value|<Class>|<local_id>|<path>`, so an id that changes between extractions of the

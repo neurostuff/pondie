@@ -11,10 +11,12 @@ Why, with the measurements: docs/normalization-rationale.md, "age_unit".
 """
 
 from __future__ import annotations
+from collections.abc import Mapping
 
 from pondie.normalization import UNKNOWN, _sidecar
 from pondie.normalization._lexicon import ClosedField, Rule
 from pondie.normalization._records import NOT_REPORTED, value_of
+from pondie.formats import values
 
 YEARS, MONTHS, WEEKS, GESTATIONAL = "years", "months", "weeks", "gestational_weeks"
 VALUES = (YEARS, MONTHS, WEEKS, GESTATIONAL, UNKNOWN)
@@ -53,17 +55,17 @@ def annotate(record: dict) -> dict[str, int]:
     for group in record.get("groups") or []:
         if not isinstance(group, dict):
             continue
-        wrapper = group.get("age_unit")
+        wrapper = values.at(group, "age_unit")
         # `is not None` was not enough: a slot the paper did not report reads as the
         # NOT_REPORTED sentinel, which is not None, so 711 of the 3951 groups this filled
         # across the corpus had no age at all and were being told their absent age was in
         # an unreadable unit -- the one thing the docstring above says not to do.
         has_age = any(
-            value_of(group.get(slot)) not in (None, NOT_REPORTED)
+            value_of(values.at(group, slot)) not in (None, NOT_REPORTED)
             for slot in ("age_mean", "age_median", "age_minimum", "age_maximum")
         )
-        if not isinstance(wrapper, dict) or not has_age:
-            if isinstance(wrapper, dict):
+        if not isinstance(wrapper, Mapping) or not has_age:
+            if isinstance(wrapper, Mapping):
                 _sidecar.replace(wrapper, mapping_tool, [])
             tally["skipped"] += 1
             continue

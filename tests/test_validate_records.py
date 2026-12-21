@@ -213,12 +213,12 @@ def test_section_index_covers_every_span(record: dict, normalized: str) -> None:
             id="missing-required",
         ),
         pytest.param(
-            lambda r: r["groups"][0]["age_mean"].update({"value": ["not", "a", "number"]}),
+            lambda r: values.at(r["groups"][0], "age_mean").update({"value": ["not", "a", "number"]}),
             "must be a float, got a list",
             id="list-in-scalar",
         ),
         pytest.param(
-            lambda r: r["groups"][0]["age_mean"].update({"extraction_status": "maybe"}),
+            lambda r: values.at(r["groups"][0], "age_mean").update({"extraction_status": "maybe"}),
             "extraction_status must be one of",
             id="bad-enum",
         ),
@@ -227,8 +227,8 @@ def test_section_index_covers_every_span(record: dict, normalized: str) -> None:
             # wrapper, not about which field it happens to wrap.
             lambda r: next(
                 node
-                for node in r["groups"][0].values()
-                if isinstance(node, dict) and node.get("extraction_status") == "not_reported"
+                for _slot, node in values.slot_items(r["groups"][0])
+                if values.is_field(node) and node.get("extraction_status") == "not_reported"
             ).update({"value": "smuggled in"}),
             "not_reported fields must omit value",
             id="not-reported-with-value",
@@ -381,9 +381,10 @@ def _extracted_wrapper():
     record = sidecar.read(GOLD[0])
     owner = next(
         e.node for e in walk.entities(record, reader.extraction())
-        if values.is_field(e.node.get("name") or {}) and e.node["name"]["extraction_status"] == "extracted"
+        if values.is_field(values.at(e.node, "name"))
+        and values.at(e.node, "name")["extraction_status"] == "extracted"
     )
-    return record, owner["name"]
+    return record, values.at(owner, "name")
 
 
 @pytest.mark.parametrize("slot", ["value", "evidence", "extraction_status"])

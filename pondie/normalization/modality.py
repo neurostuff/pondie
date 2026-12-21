@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import dataclasses
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 
 from study_schema.jsonschema import value_parents
 from study_schema.models.record import MeasureType, Modality
@@ -28,6 +28,7 @@ from study_schema.models.record import MeasureType, Modality
 from pondie.normalization import UNKNOWN, _sidecar
 from pondie.normalization._lexicon import ClosedField, Decision, Rule, field_report
 from pondie.normalization._records import NOT_REPORTED, value_of
+from pondie.formats import values
 
 M = Modality
 FMRI, SMRI, DMRI, MRS, MRI = M.fMRI.value, M.sMRI.value, M.dMRI.value, M.MRS.value, M.MRI.value
@@ -143,10 +144,10 @@ def _stated(slot: object) -> str | None:
 def read_acquisition(acquisition: dict) -> tuple[Decision, tuple[str, ...]] | None:
     """One acquisition's modality, read through its label where it has one: (decision, the
     other slots read). None when the modality is unstated."""
-    value = _stated(acquisition.get("modality"))
+    value = _stated(values.at(acquisition, "modality"))
     if value is None:
         return None
-    label = _stated(acquisition.get("modality_label"))
+    label = _stated(values.at(acquisition, "modality_label"))
     unnamed = value.strip().lower() in UNNAMED
     if unnamed and label is None:
         return Decision(OTHER_MODALITY, "schema value", value), ()
@@ -227,10 +228,10 @@ def read(record: dict) -> dict[str, tuple[Decision, tuple[str, ...]]]:
     matter volume beside an sMRI acquisition says nothing about the bare MRI next to it.
     """
     acquisitions = [a for a in record.get("acquisitions") or [] if isinstance(a, dict)]
-    base = {str(value_of(a.get("local_id"))): read_acquisition(a) for a in acquisitions}
+    base = {str(value_of(values.at(a, "local_id"))): read_acquisition(a) for a in acquisitions}
     base = {aid: r for aid, r in base.items() if r is not None}
     measures = {
-        str(value_of(m.get("local_id"))): _stated(m.get("type"))
+        str(value_of(values.at(m, "local_id"))): _stated(values.at(m, "type"))
         for m in record.get("measures") or []
         if isinstance(m, dict)
     }
@@ -239,7 +240,7 @@ def read(record: dict) -> dict[str, tuple[Decision, tuple[str, ...]]]:
         if not isinstance(analysis, dict):
             continue
         linked = _ids(analysis.get("acquisitions"))
-        measure = value_of(analysis.get("measure"))
+        measure = value_of(values.at(analysis, "measure"))
         measure = measure[0] if isinstance(measure, list) and measure else measure
         mtype = measures.get(str(measure))
         if mtype is None:
@@ -262,10 +263,12 @@ def annotate(record: dict) -> dict[str, int]:
     readings = read(record)
     tally = {"set": 0, "unmapped": 0, "refined": 0}
     for acquisition in record.get("acquisitions") or []:
-        if not isinstance(acquisition, dict) or not isinstance(acquisition.get("modality"), dict):
+        if not isinstance(acquisition, dict) or not isinstance(
+            values.at(acquisition, "modality"), Mapping
+        ):
             continue
-        wrapper = acquisition["modality"]
-        reading = readings.get(str(value_of(acquisition.get("local_id"))))
+        wrapper = values.at(acquisition, "modality")
+        reading = readings.get(str(value_of(values.at(acquisition, "local_id"))))
         if reading is None or value_of(wrapper) in (None, NOT_REPORTED):
             _sidecar.replace(wrapper, mapping_tool, [])
             continue

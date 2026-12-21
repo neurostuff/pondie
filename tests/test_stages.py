@@ -17,7 +17,7 @@ from pondie.extraction.models import (
 )
 from pondie.extraction.prompt import render
 from pondie.extraction.stages import table_ids
-from pondie.formats import record_links
+from pondie.formats import record_links, values
 
 from conftest import write_parse
 from jsonschema import Draft202012Validator
@@ -430,7 +430,7 @@ def test_build_writes_a_record_that_can_be_validated(tmp_path, monkeypatch):
     # Wrapped on the way through: a bare scalar in an ExtractedValue slot is one of the
     # repairs the builder applies, so seeing the wrapper proves both that the payload was
     # merged and that the repair sequence ran over it.
-    assert record["description"]["value"] == "a study"
+    assert values.unown(record)["description"]["value"] == "a study"
     assert [group["local_id"] for group in record["groups"]] == ["g1"]
 
 
@@ -568,7 +568,7 @@ def test_the_withheld_half_is_mirrored_back_into_the_record(tmp_path):
     report = run([paper], settings, Recorder())
     assert report.failures == (), report.papers[0].failed
 
-    record = sidecar.read(settings.records / "S1.extraction.json")
+    record = values.unown(sidecar.read(settings.records / "S1.extraction.json"))
     mirrored = [a for a in record["analyses"] if a.get("mirror_of")]
     assert len(mirrored) == 1, "the withheld half is one analysis, rebuilt by arithmetic"
 
@@ -1333,9 +1333,9 @@ def test_build_fills_the_deterministic_slots(tmp_path):
             }
         ]
     }
-    tallies = normalization.apply_derived(record)
+    tallies = normalization.apply_derived(sidecar.own(record))
     normalization.apply_normalized(record)
-    group = record["groups"][0]
+    group = values.unown(record)["groups"][0]
 
     assert set(tallies) == set(normalization.DERIVED)
     assert group["age_unit"]["normalized"][0]["value"] == "months"
@@ -1366,7 +1366,8 @@ def test_a_model_answer_in_a_deterministic_slot_is_overwritten(tmp_path):
             }
         ]
     }
-    tallies = normalization.apply_derived(record)
+    tallies = normalization.apply_derived(sidecar.own(record))
+    record = values.unown(record)
 
     assert record["groups"][0]["is_healthy"]["value"] is False
     assert record["groups"][0]["is_healthy"]["value_source"] == "generated"

@@ -847,7 +847,7 @@ def normalize(
     study_id = values.read(record.get("local_id")) or ""
     routes = {path: (vocab, groups) for path, vocab, groups in ROUTES}
     strings: list[str] = []
-    _all_text(record, strings)
+    _all_text(values.unown(record), strings)
     record_text = " ".join(strings)
 
     found: list[Mapping] = []

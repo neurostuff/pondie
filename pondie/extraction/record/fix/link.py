@@ -112,9 +112,9 @@ def align_cell_levels(body: dict[str, Any], text: str = "") -> list[str]:
         effect = analysis.get("effect")
         cells = effect.get("cells") if isinstance(effect, Mapping) else None
         for position, cell in enumerate(cells or []):
-            if not isinstance(cell, Mapping) or not values.is_field(cell.get("level")):
+            if not isinstance(cell, Mapping) or not values.is_field(values.at(cell, "level")):
                 continue
-            level = cell["level"].get("value")
+            level = cell.get("level")
             term = scope.get(cell.get("term"))
             if not isinstance(level, str) or not isinstance(term, Mapping):
                 continue
@@ -137,7 +137,7 @@ def align_cell_levels(body: dict[str, Any], text: str = "") -> list[str]:
                     == span_tools.fold_label(name)
                 ]
             if len(matches) == 1:
-                cell["level"]["value"] = matches[0]
+                cell["level"] = matches[0]
                 fixed.append(
                     f"analyses[{index}].effect.cells[{position}].level: "
                     f"{level!r} -> {matches[0]!r}"
@@ -184,12 +184,17 @@ def complete_condition_levels(body: dict[str, Any]) -> list[str]:
             held = {c for lv in levels for c in walk.ids_of(lv.get("conditions"))}
             if folded in names or len(match) != 1 or match[0] in held:
                 continue
-            term["levels"].append({
-                "level": values.wrap(level, source="generated", evidence="not_found"),
-                "conditions": [match[0]],
-            })
-            fixed.append(f"{term.get('local_id')}: declared level {level!r} ({match[0]}), "
-                         f"which a cell names")
+            declared_level: dict[str, Any] = {"level": None, "conditions": [match[0]]}
+            values.put(
+                declared_level,
+                "level",
+                values.wrap(level, source="generated", evidence="not_found"),
+            )
+            term["levels"].append(declared_level)
+            fixed.append(
+                f"{term.get('local_id')}: declared level {level!r} ({match[0]}), "
+                f"which a cell names"
+            )
     return fixed
 
 
@@ -427,22 +432,22 @@ def drop_redundant_cell_levels(body: dict[str, Any]) -> list[str]:
             if level in levels_a_cell_may_name(term, terms, cell.get("direction")):
                 continue  # a signed product cell's component level: whose slope it is
             if _restates(level, values.read(term.get("name"))):
-                cell.pop("level", None)
+                values.drop(cell, "level")
                 fixed.append(f"{path}: {level!r} restated term {term_id!r} -- dropped")
                 continue
             if _name_key(level) == _name_key(values.read(term.get("type"))):
-                cell.pop("level", None)
+                values.drop(cell, "level")
                 fixed.append(f"{path}: {level!r} restated the term's type -- dropped")
                 continue
             if _restates_the_only_group(level, analysis, groups):
-                cell.pop("level", None)
+                values.drop(cell, "level")
                 fixed.append(f"{path}: {level!r} restated the analysis's only group -- dropped")
                 continue
             if term.get("interaction_with") and values.read(cell.get("direction")) not in (
                 "positive",
                 "negative",
             ):
-                cell.pop("level", None)
+                values.drop(cell, "level")
                 fixed.append(f"{path}: {level!r} on an unsigned product column -- dropped")
                 continue
             polarity = _LEVEL_POLARITY.get(str(level).strip().lower())
@@ -466,15 +471,17 @@ def drop_redundant_cell_levels(body: dict[str, Any]) -> list[str]:
             held_raw = values.read(cell.get("direction"))
             held = _LEVEL_POLARITY.get(str(held_raw or "").strip().lower())
             if held == polarity:
-                cell.pop("level", None)
+                values.drop(cell, "level")
                 fixed.append(f"{path}: {level!r} duplicated direction -- dropped")
             elif held is None and (held_raw is None or not str(held_raw).strip()):
                 # Only where `direction` is genuinely absent. `undirected` is an answer, not
                 # a gap, and overwriting it would replace a stated fact with an inference.
-                cell["direction"] = values.wrap(
-                    polarity, source="generated", evidence="not_found"
+                values.put(
+                    cell,
+                    "direction",
+                    values.wrap(polarity, source="generated", evidence="not_found"),
                 )
-                cell.pop("level", None)
+                values.drop(cell, "level")
                 fixed.append(f"{path}: {level!r} moved to direction")
 
     return fixed
@@ -811,18 +818,20 @@ def _crossed_cells(
         return None
 
     def made(term_id: str, level: str, direction: str) -> dict[str, Any]:
-        return {
-            "term": term_id,
-            "level": values.wrap(level, source="generated", evidence="not_found"),
-            "direction": values.wrap(direction, source="generated", evidence="not_found"),
-        }
+        out: dict[str, Any] = {"term": term_id, "level": None, "direction": None}
+        values.put(out, "level", values.wrap(level, source="generated", evidence="not_found"))
+        values.put(
+            out, "direction", values.wrap(direction, source="generated", evidence="not_found")
+        )
+        return out
 
     unnamed = next(name for name, _ in levels[side] if name != named)
     earlier, later = sorted(levels[other], key=lambda pair: pair[1])
-    kept = {"term": components[side]["local_id"], "level": cell["level"],
-            "direction": cell["direction"]}
-    if cell.get("label") is not None:
-        kept["label"] = cell["label"]
+    kept: dict[str, Any] = {"term": components[side]["local_id"], "level": None, "direction": None}
+    values.place(kept, "level", values.at(cell, "level"))
+    values.place(kept, "direction", values.at(cell, "direction"))
+    if values.at(cell, "label") is not None:
+        values.place(kept, "label", values.at(cell, "label"))
     return [
         kept,
         made(components[side]["local_id"], unnamed, _OPPOSITE[sign]),
@@ -899,10 +908,13 @@ def merge_restated_terms(body: dict[str, Any], sch: Schema) -> list[str]:
             if len(same) != 1 or not isinstance(same[0].get("local_id"), str):
                 continue
             kept = same[0]
-            for slot, value in term.items():
-                if slot not in ("local_id", "levels") and values.blank(kept.get(slot)) \
-                        and not values.blank(value):
-                    kept[slot] = value
+            for slot, value in values.slot_items(term):
+                if (
+                    slot not in ("local_id", "levels")
+                    and values.blank(values.at(kept, slot))
+                    and not values.blank(value)
+                ):
+                    values.place(kept, slot, value)
             by_label = {
                 span_tools.fold_label(str(values.read(level.get("level")) or "")): level
                 for level in kept.get("levels") or []
@@ -961,7 +973,7 @@ def scope_duplicate_terms(body: dict[str, Any], sch: Schema) -> list[str]:
             name = node.get("local_id")
             if isinstance(name, str):
                 counts[name] = counts.get(name, 0) + 1
-            for value in node.values():
+            for _key, value in values.slot_items(node):
                 count(value)
         elif isinstance(node, list):
             for value in node:
@@ -1376,7 +1388,7 @@ def check_local_ids(body: dict[str, Any], sch: Schema) -> list[str]:
                 return
             if isinstance(node.get("local_id"), str):
                 times[node["local_id"]] = times.get(node["local_id"], 0) + 1
-            for value in node.values():
+            for _key, value in values.slot_items(node):
                 collect(value)
         elif isinstance(node, list):
             for value in node:

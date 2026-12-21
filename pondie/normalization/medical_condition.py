@@ -16,11 +16,13 @@ import functools
 import json
 import re
 from collections import Counter
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from study_schema.models.record import ConditionRole, RiskBasis
 
+from pondie.formats import values
 from pondie.normalization import _sidecar
 from pondie.normalization._negation import available as parser_available
 from pondie.normalization._records import DEFAULT, NOT_REPORTED, iter_records, value_of
@@ -457,7 +459,7 @@ class Result:
 
 def _items(group: dict) -> list[tuple[int, str]]:
     """(index in the list, text) for each non-blank item of a group's `medical_condition`."""
-    listed = value_of(group.get("medical_condition"), True)
+    listed = value_of(values.at(group, "medical_condition"), True)
     if listed is NOT_REPORTED:
         return []
     return [(i, v) for i, v in enumerate(listed) if isinstance(v, str) and v.strip()]
@@ -490,15 +492,15 @@ def normalize(
         for group in body.get("groups") or []:
             if not isinstance(group, dict):
                 continue
-            flag = value_of(group.get("is_healthy"))
-            name = str(value_of(group.get("local_id")) or "")
-            values = _items(group)
-            if not values:
+            flag = value_of(values.at(group, "is_healthy"))
+            name = str(value_of(values.at(group, "local_id")) or "")
+            listed = _items(group)
+            if not listed:
                 result.cohorts["no value"] += 1
                 if flag is True:
                     result.cohorts["absent by flag"] += 1
                 continue
-            for index, item in values:
+            for index, item in listed:
                 # The paper's own short forms are spelled out before triage reads the value,
                 # so a defined compound ("AD/HD") reaches the splitter as the name it stands
                 # for, and a defined control label ("HC") reaches the wellness test.
@@ -678,12 +680,14 @@ def annotate(record: dict, links: list[Link], study: str) -> dict[str, int]:
             by_group.setdefault(link_.group, []).append(link_)
     tally = {"set": 0, "unmapped": 0}
     for group in record.get("groups") or []:
-        if not isinstance(group, dict) or not isinstance(group.get("medical_condition"), dict):
+        if not isinstance(group, dict) or not isinstance(
+            values.at(group, "medical_condition"), Mapping
+        ):
             continue
-        rows = by_group.get(str(value_of(group.get("local_id")) or ""), [])
+        rows = by_group.get(str(value_of(values.at(group, "local_id")) or ""), [])
         rows.sort(key=lambda r: r.item)
         written = [e for row in rows for e in entries(row, mapping_tool)]
-        _sidecar.replace(group["medical_condition"], mapping_tool, written)
+        _sidecar.replace(values.at(group, "medical_condition"), mapping_tool, written)
         tally["set"] += len(written)
         tally["unmapped"] += sum(e["status"] == _sidecar.UNMAPPED for e in written)
     return tally
@@ -726,14 +730,14 @@ def calibrate(sample: int = 1500, seed: int = 0) -> dict:
     top = np.concatenate(tops)
     correct = np.array(hits)
 
-    def spread(values) -> dict:
-        if not len(values):
+    def spread(samples) -> dict:
+        if not len(samples):
             return {}
         return {
-            "n": len(values),
-            "p10": round(float(np.percentile(values, 10)), 3),
-            "median": round(float(np.median(values)), 3),
-            "p90": round(float(np.percentile(values, 90)), 3),
+            "n": len(samples),
+            "p10": round(float(np.percentile(samples, 10)), 3),
+            "median": round(float(np.median(samples)), 3),
+            "p90": round(float(np.percentile(samples, 90)), 3),
         }
 
     right, wrong = top[correct], top[~correct]

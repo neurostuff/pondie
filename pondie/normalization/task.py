@@ -36,6 +36,7 @@ from pondie.normalization.atlas import (
 from pondie.normalization.atlas import build as build_seeds
 from pondie.normalization.atlas import core, fold, sq
 from pondie.vocabularies.folding import squash
+from pondie.formats import values
 
 if TYPE_CHECKING:  # the store is imported where it is used, so this is annotations only
     from pondie.vocabularies.abbreviations import Abbreviations
@@ -97,7 +98,7 @@ def load(patterns: tuple[str, ...] = DEFAULT) -> list[Task]:
         for task in body.get("tasks") or []:
             if not isinstance(task, dict):
                 continue
-            name = str(value_of(task.get("name")) or "").strip()
+            name = str(value_of(values.at(task, "name")) or "").strip()
             if not name:
                 continue
             item = Task(

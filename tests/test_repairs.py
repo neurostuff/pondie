@@ -17,6 +17,8 @@ import pytest
 from pondie.extraction.record import fix
 from pondie.schema import reader
 import pondie.schema as schema_pkg
+from pondie.formats import values
+from pondie.schema import sidecar
 
 _SCH = reader.extraction()
 
@@ -126,7 +128,9 @@ def test_a_wrapper_in_a_reference_slot_is_unwrapped(extraction_schema):
             }
         ]
     }
+    body = sidecar.own(body)
     changed = fix.unwrap_plain_slots(body, extraction_schema)
+    body = values.unown(body)
     assert body["analyses"][0]["model_estimation"] == "m1"
     assert changed
 
@@ -146,7 +150,9 @@ def test_a_wrapper_in_an_evidence_slot_is_left_alone(extraction_schema):
             }
         ]
     }
+    body = sidecar.own(body)
     fix.unwrap_plain_slots(body, extraction_schema)
+    body = values.unown(body)
     assert isinstance(body["groups"][0]["name"], dict)
     assert body["groups"][0]["name"]["value"] == "controls"
 
@@ -280,7 +286,9 @@ def test_a_valueless_wrapper_in_a_reference_slot_is_dropped(extraction_schema):
             }
         ]
     }
+    body = sidecar.own(body)
     changed = fix.unwrap_plain_slots(body, extraction_schema)
+    body = values.unown(body)
     assert "assessment" not in body["model_estimations"][0]["terms"][0]
     assert changed and "dropped" in changed[0]
 
@@ -296,7 +304,9 @@ def test_a_bare_scalar_in_an_evidence_slot_is_wrapped(extraction_schema):
             }
         ]
     }
+    body = sidecar.own(body)
     changed = fix.unwrap_plain_slots(body, extraction_schema)
+    body = values.unown(body)
     cell = body["analyses"][0]["effect"]["cells"][0]
     assert cell["direction"]["value"] == "held"
     assert cell["direction"]["extraction_status"] == "extracted"
@@ -548,7 +558,9 @@ def test_a_modality_names_the_class_holding_its_parameters(extraction_schema, mo
     """The designator is derived, never extracted, and without it the record resolves to the
     base `Acquisition` where every modality-specific parameter is undeclared."""
     body = _acquisition(modality)
+    body = sidecar.own(body)
     fix.apply_all(body, fix.Context(schema=extraction_schema), stage="satisfy")
+    body = values.unown(body)
     assert body["acquisitions"][0]["acquisition_type"] == expected
 
 
@@ -559,7 +571,9 @@ def test_a_modality_outside_the_vocabulary_falls_back_and_keeps_its_wording(extr
     parameters" -- with the source's own wording in the `modality_label` that class requires.
     `rules.check_acquisition_subclass` reports it; the record stays valid."""
     body = _acquisition("near-infrared spectroscopy")
+    body = sidecar.own(body)
     fix.apply_all(body, fix.Context(schema=extraction_schema), stage="satisfy")
+    body = values.unown(body)
     acquisition = body["acquisitions"][0]
     assert acquisition["acquisition_type"] == "OtherModality"
     assert acquisition["modality_label"]["value"] == "near-infrared spectroscopy"
@@ -573,7 +587,9 @@ def test_a_vocabulary_modality_on_the_fallback_class_keeps_its_missing_label(ext
     replace a missing-required-slot finding with a worse answer, so the fallback fill is
     narrowed to values the vocabulary does not cover."""
     body = _acquisition("MEG")
+    body = sidecar.own(body)
     fix.apply_all(body, fix.Context(schema=extraction_schema), stage="satisfy")
+    body = values.unown(body)
     assert body["acquisitions"][0]["acquisition_type"] == "OtherModality"
     assert "modality_label" not in body["acquisitions"][0]
 
@@ -712,7 +728,9 @@ def test_a_table_an_analysis_cites_reports_that_analysis_effect():
             },
         ],
     }
+    body = sidecar.own(body)
     filled = fix.derive_table_effects(body)
+    body = values.unown(body)
     assert values.read(body["tables"][0]["purpose"]) == "reported_effect"
     assert body["tables"][0]["purpose"]["value_source"] == "generated"
     # tbl2 is cited by nothing, so its own answer stands
@@ -784,7 +802,9 @@ def test_a_level_differing_only_by_a_hyphen_is_aligned():
             {"term": "t", "level": _wrapped("combat exposed")},
             {"term": "t", "level": _wrapped("PTSD twin pairs")}]}}],
     }
+    body = sidecar.own(body)
     link.align_cell_levels(body)
+    body = values.unown(body)
     cells = body["analyses"][0]["effect"]["cells"]
     assert cells[0]["level"]["value"] == "combat-exposed"
     assert cells[1]["level"]["value"] == "PTSD twin pairs", "a longer name is not a spelling"
@@ -811,7 +831,9 @@ def test_a_filled_direction_is_a_whole_wrapper():
     body = {"analyses": [{"local_id": "a", "name": _wrapped("FTD > controls"), "effect": {
         "cells": [{"level": _wrapped("FTD"), "direction": {
             "extraction_status": "not_reported", "evidence": {"status": "not_applicable"}}}]}}]}
+    body = sidecar.own(body)
     fix.derive.fill_directions(body)
+    body = values.unown(body)
     filled = body["analyses"][0]["effect"]["cells"][0]["direction"]
     assert filled["value"] == "positive" and "unreported_reason" not in filled
     assert filled["evidence"] == {"status": "not_found"}
@@ -833,7 +855,9 @@ def test_a_grey_matter_mask_leaves_the_analysis_whole_brain():
     """18165464: VBM explicitly masked to AAL grey matter, recorded as `roi` over a region
     named "gray matter regions"; the whole-brain criterion then failed a gold paper."""
     body = _masked("gray matter regions", search_volume="explicit AAL grey-matter mask")
+    body = sidecar.own(body)
     assert fix.derive.rescope_tissue_masks(body)
+    body = values.unown(body)
     analysis = body["analyses"][0]
     assert analysis["spatial_scope"]["value"] == "whole_brain" and analysis["regions"] == []
     assert body["inference_settings"][0]["search_volume"]["value"] == "explicit AAL grey-matter mask"
@@ -841,13 +865,17 @@ def test_a_grey_matter_mask_leaves_the_analysis_whole_brain():
 
 def test_the_mask_moves_to_an_empty_search_volume():
     body = _masked("grey matter mask")
+    body = sidecar.own(body)
     fix.derive.rescope_tissue_masks(body)
+    body = values.unown(body)
     assert body["inference_settings"][0]["search_volume"]["value"] == "grey matter mask"
 
 
 def test_a_mask_with_nowhere_to_go_is_left_alone():
     body = _masked("grey matter mask", settings=False)
+    body = sidecar.own(body)
     assert fix.derive.rescope_tissue_masks(body) == []
+    body = values.unown(body)
     assert body["analyses"][0]["spatial_scope"]["value"] == "roi"
 
 
@@ -959,7 +987,9 @@ def test_a_shared_inference_setting_is_not_given_the_mask():
     body["regions"].append({"local_id": "reg_amy", "name": _wrapped("amygdala")})
     body["analyses"].append({"local_id": "roi", "spatial_scope": _wrapped("roi"),
                              "regions": ["reg_amy"], "inference_settings": ["inf1"]})
+    body = sidecar.own(body)
     assert fix.derive.rescope_tissue_masks(body) == []
+    body = values.unown(body)
     assert "search_volume" not in body["inference_settings"][0]
 
 
@@ -998,13 +1028,17 @@ def test_an_undetermined_direction_is_still_filled_from_the_name():
         "cells": [{"level": _wrapped("FTD"), "direction": {
             "extraction_status": "not_reported", "unreported_reason": "undetermined",
             "evidence": {"status": "not_applicable"}}}]}}]}
+    body = sidecar.own(body)
     assert fix.derive.fill_directions(body)
+    body = values.unown(body)
 
 
 def test_a_search_volume_naming_regions_does_not_hold_the_mask():
     """Audit: `\\bmask` accepted 'amygdala mask' as already recording a tissue mask."""
     body = _masked("grey matter mask", search_volume="amygdala mask")
+    body = sidecar.own(body)
     assert fix.derive.rescope_tissue_masks(body) == []
+    body = values.unown(body)
 
 
 # --- a term restated from a stage below (representing-models.md §5.12) --------------------

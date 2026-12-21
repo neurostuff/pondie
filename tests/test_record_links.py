@@ -27,6 +27,7 @@ from pathlib import Path
 import pytest
 
 from pondie.formats import parse_keys, record_links
+from pondie.formats import values
 
 FIXTURES = Path(__file__).parent / "fixtures" / "record_links"
 ARTICLES = sorted(p.name for p in FIXTURES.iterdir() if p.is_dir())
@@ -82,7 +83,8 @@ def test_a_key_with_no_set_gets_one_with_the_parse_s_role(tmp_path):
     created = next(c for c in record["coordinate_sets"]
                    if c["local_id"] == "analysis#8385027718606d40")
     assert created["analyses"] == ["a_analysis_8385027718606d40"]
-    assert (created["role"]["value"], created["role"]["value_source"]) == ("result", "generated")
+    role = values.at(created, "role")
+    assert (role["value"], role["value_source"]) == ("result", "generated")
     assert notes == [
         "coordinate_sets['analysis#8385027718606d40']: created for 'a_analysis_8385027718606d40'"
     ]

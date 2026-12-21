@@ -188,10 +188,10 @@ def arms_of(record: dict) -> list[Arm]:
             continue
         found.append(
             Arm(
-                local_id=str(values.read(arm.get("local_id")) or ""),
-                name=str(values.read(arm.get("name")) or ""),
-                kind=str(values.read(arm.get("arm_kind")) or ""),
-                agent=str(values.read(arm.get("agent")) or ""),
+                local_id=str(values.read(values.at(arm, "local_id")) or ""),
+                name=str(values.read(values.at(arm, "name")) or ""),
+                kind=str(values.read(values.at(arm, "arm_kind")) or ""),
+                agent=str(values.read(values.at(arm, "agent")) or ""),
             )
         )
     return found
@@ -208,18 +208,20 @@ def treatment_contrasts(
     round.
     """
 
-    study_id = str(values.read(record.get("local_id")) or "")
+    study_id = str(values.read(values.at(record, "local_id")) or "")
     # An analysis names its measure by local_id; the label is what a reader needs.
     measures, kinds = {}, {}
     for measure in record.get("measures") or []:
-        if isinstance(measure, dict) and values.read(measure.get("local_id")):
+        if isinstance(measure, dict) and values.read(values.at(measure, "local_id")):
             local = str(values.read(measure["local_id"]))
             measures[local] = str(
-                values.read(measure.get("source_label")) or values.read(measure.get("type")) or ""
+                values.read(values.at(measure, "source_label"))
+                or values.read(values.at(measure, "type"))
+                or ""
             )
             kinds[local] = (
-                str(values.read(measure.get("type")) or ""),
-                str(values.read(measure.get("family")) or ""),
+                str(values.read(values.at(measure, "type")) or ""),
+                str(values.read(values.at(measure, "family")) or ""),
             )
     arms = arms_of(record)
     if not any(a.role == "intervention" for a in arms):
@@ -260,21 +262,26 @@ def treatment_contrasts(
         # Levels the contrast holds constant -- the condition it is within. Without them
         # a pooled row loses what the comparison was even about.
         held = tuple(
-            str(values.read(cell.get("level")) or "")
+            str(values.read(values.at(cell, "level")) or "")
             for cell in cells
-            if _direction(cell.get("direction")) == "held" and values.read(cell.get("level"))
+            if _direction(cell.get("direction")) == "held"
+            and values.read(values.at(cell, "level"))
         )
         yield TreatmentContrast(
             study_id=study_id,
-            analysis=str(values.read(analysis.get("local_id")) or ""),
-            analysis_name=str(values.read(analysis.get("name")) or ""),
+            analysis=str(values.read(values.at(analysis, "local_id")) or ""),
+            analysis_name=str(values.read(values.at(analysis, "name")) or ""),
             intervention=intervention[0],
             comparator=comparator[0],
             direction=_direction((intervention[1] or {}).get("direction")),
             agent_concept=agents.get(intervention[0].agent, ""),
-            measure=measures.get(str(values.read(analysis.get("measure")) or ""), ""),
-            measure_type=kinds.get(str(values.read(analysis.get("measure")) or ""), ("", ""))[0],
-            measure_family=kinds.get(str(values.read(analysis.get("measure")) or ""), ("", ""))[1],
+            measure=measures.get(str(values.read(values.at(analysis, "measure")) or ""), ""),
+            measure_type=kinds.get(
+                str(values.read(values.at(analysis, "measure")) or ""), ("", "")
+            )[0],
+            measure_family=kinds.get(
+                str(values.read(values.at(analysis, "measure")) or ""), ("", "")
+            )[1],
             held=held,
             comparator_direction=_direction((comparator[1] or {}).get("direction")),
         )

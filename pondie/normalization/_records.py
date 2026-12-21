@@ -17,6 +17,7 @@ from typing import Iterator
 from pondie import paths
 from pondie.formats.values import NOT_REPORTED, value_of
 from pondie.schema import sidecar
+from pondie.formats import values
 
 __all__ = ["NOT_REPORTED", "edit_records", "iter_records", "strings_at", "value_of"]
 
@@ -89,7 +90,7 @@ def _descend(node: object, step: str) -> list:
     """
     if not isinstance(node, dict):
         return []
-    child = node.get(step)
+    child = values.at(node, step)
     if isinstance(child, dict) and "value" not in child and "extraction_status" not in child:
         return [child]
     return _listed(value_of(child, True))

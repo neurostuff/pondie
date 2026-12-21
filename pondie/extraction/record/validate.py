@@ -235,15 +235,15 @@ class Validator:
             return
 
         for key in node:
-            if key not in attributes:
+            if key not in attributes and key != values.EVIDENCE:
                 self.error(path, f"attribute {key!r} is not declared on {class_name}")
 
         for name, attribute in attributes.items():
-            if attribute.required and node.get(name) is None:
+            if attribute.required and values.at(node, name) is None:
                 state = "null" if name in node else "missing"
                 self.error(path, f"required attribute {name!r} is {state} on {class_name}")
 
-        for key, value in node.items():
+        for key, value in values.slot_items(node):
             attribute = attributes.get(key)
             # study_schema serializes an empty optional slot as an explicit null; that is
             # the slot being absent, and a required one was reported above.
@@ -286,7 +286,7 @@ class Validator:
         for keyword, body in conditions.items():
             if keyword == "slot_conditions":
                 if not all(
-                    self.slot_condition_holds(node.get(slot), condition, f"{path}.{slot}")
+                    self.slot_condition_holds(values.at(node, slot), condition, f"{path}.{slot}")
                     for slot, condition in body.items()
                 ):
                     return False
@@ -426,7 +426,7 @@ class Validator:
 
     def check_field(self, node: Any, attribute: SlotDefinition, path: str) -> None:
         """One wrapper, against the wrapper shape and what its slot's `value` holds."""
-        if not isinstance(node, dict):
+        if not isinstance(node, Mapping):
             self.error(path, f"expected an ExtractedValue object, got {type(node).__name__}")
             return
 

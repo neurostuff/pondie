@@ -7,6 +7,7 @@ Why it is derived and not asked, with the measurements: docs/normalization-ratio
 """
 
 from __future__ import annotations
+from collections.abc import Mapping
 
 from pondie.formats import values
 from pondie.formats.values import STATUSES
@@ -41,8 +42,8 @@ def derive(group: dict) -> bool | None:
     """
     if not isinstance(group, dict):
         return None
-    ev = group.get("medical_condition")
-    if not isinstance(ev, dict):
+    ev = values.at(group, "medical_condition")
+    if not isinstance(ev, Mapping):
         return None
     if str(ev.get("extraction_status")) != READ:
         return None
@@ -63,13 +64,15 @@ def apply(record: dict) -> dict[str, int]:
     for group in record.get("groups") or []:
         if not isinstance(group, dict):
             continue
-        before = value_of(group.get("is_healthy"))
+        before = value_of(values.at(group, "is_healthy"))
         after = derive(group)
         if after is None:
-            group.pop("is_healthy", None)
+            values.drop(group, "is_healthy")
             tally["unset"] += 1
             continue
-        group["is_healthy"] = values.wrap(after, source="generated", evidence="not_found")
+        values.put(
+            group, "is_healthy", values.wrap(after, source="generated", evidence="not_found")
+        )
         tally["set"] += 1
         if before is not None:
             tally["agreed" if before == after else "overruled"] += 1

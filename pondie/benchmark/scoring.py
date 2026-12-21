@@ -49,6 +49,7 @@ from linkml_runtime.linkml_model.meta import SlotDefinition
 
 from pondie import schema
 from pondie.formats import parse_keys
+from pondie.formats.values import at, slot_items
 from pondie.schema import reader
 from pondie.schema.reader import LOCAL_ID
 
@@ -396,7 +397,7 @@ def flatten(record: Mapping, sch: reader.Schema, label: str) -> Record:
     def visit(node: Mapping, class_name: str, owner: Entity, prefix: str) -> None:
         class_name = sch.designated_type(node, class_name)
         attrs = sch.attributes(class_name)
-        for slot, raw in node.items():
+        for slot, raw in slot_items(node):
             if slot in SKIP_SLOTS or raw is None:
                 continue
             attr = attrs.get(slot)
@@ -475,7 +476,7 @@ def flatten_inline(
     def visit(obj: Mapping, cls: str, pre: str) -> None:
         cls = sch.designated_type(obj, cls)
         attrs = sch.attributes(cls)
-        for slot, raw in obj.items():
+        for slot, raw in slot_items(obj):
             if slot in SKIP_SLOTS or raw is None:
                 continue
             attr = attrs.get(slot)
@@ -1443,7 +1444,7 @@ def _cell_term(cell: Mapping) -> str | None:
 
 
 def _cell_direction(cell: Mapping) -> str:
-    node = cell.get("direction")
+    node = at(cell, "direction")
     if not isinstance(node, Mapping):
         return "absent"
     if node.get("extraction_status") == "extracted" and node.get("value"):
@@ -1452,7 +1453,7 @@ def _cell_direction(cell: Mapping) -> str:
 
 
 def _cell_repr(cell: Mapping) -> dict[str, Any]:
-    level = cell.get("level")
+    level = at(cell, "level")
     return {
         "term": _cell_term(cell),
         "level": level.get("value") if isinstance(level, Mapping) else None,
@@ -1748,7 +1749,7 @@ UNSIGNED = {"absent", "held", "undirected", "not_reported"}
 
 
 def _level_of(cell: Mapping) -> str:
-    level = cell.get("level")
+    level = at(cell, "level")
     if isinstance(level, Mapping):
         return str(level.get("value") or "")
     return str(level or "")

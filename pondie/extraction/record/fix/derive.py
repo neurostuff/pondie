@@ -139,8 +139,10 @@ def derive_acquisition_types(body: dict[str, Any]) -> list[str]:
         #
         # `generated` and `not_found`: the record copied its own field across and read no
         # sentence to do it, which is the pairing `guard._wrap` documents.
-        acquisition["modality_label"] = values.wrap(
-            str(value), source="generated", evidence="not_found"
+        values.put(
+            acquisition,
+            "modality_label",
+            values.wrap(str(value), source="generated", evidence="not_found"),
         )
         filled.append(f"acquisitions[{index}]: modality_label <- {value!r}")
     return filled
@@ -180,8 +182,10 @@ def derive_table_effects(body: dict[str, Any]) -> list[str]:
             continue
         # An analysis cites it, so any other kind contradicts the record rather than
         # describing it -- which is the contradiction `check_table_content` reports.
-        table["purpose"] = values.wrap(
-            "reported_effect", source="generated", evidence="not_found"
+        values.put(
+            table,
+            "purpose",
+            values.wrap("reported_effect", source="generated", evidence="not_found"),
         )
         filled.append(f"tables[{index}].purpose" + (f": was {held!r}" if held else ""))
     return filled
@@ -287,7 +291,7 @@ def derive_coordinate_spaces(
 
     filled: list[str] = []
     for index, analysis in enumerate(body.get("analyses") or []):
-        slot = analysis.get("coordinate_space")
+        slot = values.at(analysis, "coordinate_space")
         if isinstance(slot, Mapping) and slot.get("extraction_status") == "extracted":
             continue
         spaces = set()
@@ -302,7 +306,11 @@ def derive_coordinate_spaces(
         # anyway -- and counted it in `report.downgraded`, which meant that number was
         # dominated by the builder's own output and could not be thresholded on. There is no
         # quote to find for a value read off the table parse, so `not_found` is simply true.
-        analysis["coordinate_space"] = values.wrap(space, source="reported", evidence="not_found")
+        values.put(
+            analysis,
+            "coordinate_space",
+            values.wrap(space, source="reported", evidence="not_found"),
+        )
         filled.append(f"analyses[{index}] -> {space}")
     return filled
 
@@ -339,7 +347,7 @@ def fill_directions(body: dict[str, Any]) -> list[str]:
         for cell in (analysis.get("effect") or {}).get("cells") or []:
             if not isinstance(cell, Mapping):
                 continue
-            node = cell.get("direction")
+            node = values.at(cell, "direction")
             current = values.read(node)
             if current not in (None, "", "absent"):
                 continue
@@ -353,7 +361,9 @@ def fill_directions(body: dict[str, Any]) -> list[str]:
             derived = direction.direction_of(level, contrast)
             if derived is None:
                 continue
-            cell["direction"] = values.wrap(derived, source="generated", evidence="not_found")
+            values.put(
+                cell, "direction", values.wrap(derived, source="generated", evidence="not_found")
+            )
             filled.append(
                 f"{values.read(analysis.get('local_id'))}: "
                 f"{level or '(unnamed level)'} -> {derived}"
@@ -763,8 +773,12 @@ def rescope_tissue_masks(body: dict[str, Any]) -> list[str]:
                 return False
             writes.append(target)
         for target in writes:
-            target["search_volume"] = values.wrap(
-                ", ".join(masks[n] for n in named), source="generated", evidence="not_found"
+            values.put(
+                target,
+                "search_volume",
+                values.wrap(
+                    ", ".join(masks[n] for n in named), source="generated", evidence="not_found"
+                ),
             )
         return True
 
@@ -782,7 +796,11 @@ def rescope_tissue_masks(body: dict[str, Any]) -> list[str]:
             continue
         if values.read(entity.get(scope_slot)) != "roi" or not keep_mask(targets, named):
             continue
-        entity[scope_slot] = values.wrap("whole_brain", source="generated", evidence="not_found")
+        values.put(
+            entity,
+            scope_slot,
+            values.wrap("whole_brain", source="generated", evidence="not_found"),
+        )
         entity[region_slot] = []
         fixed.append(
             f"{entity.get('local_id')}.{scope_slot}: roi over {[masks[n] for n in named]} "

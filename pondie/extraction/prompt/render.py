@@ -1563,7 +1563,8 @@ what changed is only that an answer with the fault named here is not acceptable.
 
 
 def normalize(payload: dict[str, Any], mode: str) -> tuple[dict[str, Any], list[str]]:
-    """Move stray Study attributes under `study` so merge_payloads accepts them.
+    """Move stray Study attributes under `study` so merge_payloads accepts them, and split
+    each wrapper the reply holds into its value and its entry (`sidecar.own`).
 
     Reported rather than silently corrected: a key landing here is a prompt problem
     worth seeing, not a quirk of the model to paper over.
@@ -1665,4 +1666,7 @@ def normalize(payload: dict[str, Any], mode: str) -> tuple[dict[str, Any], list[
         payload.pop("study", None)
     if study and not analysis_side:
         payload["study"] = study
-    return payload, notes
+    # Decoded: from here on a value sits bare in its slot, its evidence beside it.
+    from pondie.schema import sidecar
+
+    return sidecar.own(payload), notes

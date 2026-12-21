@@ -102,7 +102,7 @@ def _label(entity: Mapping[str, Any]) -> str:
             return got.strip()[:60]
 
     marks: list[str] = []
-    for key, held in entity.items():
+    for key, held in values.slot_items(entity):
         if key in ("local_id", "id") or len(marks) >= 3:
             continue
         if isinstance(held, str) and held.strip():  # a reference, by local_id
@@ -167,7 +167,7 @@ def unsettled(payload: Mapping[str, Any], sch: Schema) -> list[dict[str, Any]]:
         for name, slot, kind in sch.iter_slots(cls):
             if kind in ("identifier", "reference", "nested") or schema.code_fills(cls, name):
                 continue
-            held = entity.get(name)
+            held = values.at(entity, name)
             if values.is_field(held):
                 if values.settled(held):
                     continue
@@ -271,7 +271,7 @@ def apply_fill(
         # rather than merely wasting a call. `unsettled` should never offer a slot that
         # holds anything, but it did -- a bare `"positive"` is not a wrapper and read as
         # empty -- and by the time the payload is written the old value is gone.
-        existing = target.get(name)
+        existing = values.at(target, name)
         if existing not in (None, "", [], {}) and not (
             values.is_field(existing)
             and existing.get("extraction_status") == "not_reported"
@@ -283,7 +283,7 @@ def apply_fill(
             # Built here rather than through `values.wrap`, which requires an evidence
             # status: this pass does not know one. `Evidence` runs after it and puts the
             # block on, the same as it does for anything `satisfy` emitted.
-            target[name] = {
+            wrapper: dict[str, Any] = {
                 "extraction_status": "extracted",
                 "value": answer["value"],
                 "value_source": "reported",
@@ -294,7 +294,8 @@ def apply_fill(
                 starts = answer.get("starts")
                 if isinstance(starts, list) and len(starts) == len(quotes):
                     cited_set["starts"] = starts
-                target[name]["evidence"] = {"status": "present", "sets": [cited_set]}
+                wrapper["evidence"] = {"status": "present", "sets": [cited_set]}
+            values.put(target, name, wrapper)
             filled += 1
         elif answer.get("unreported_reason"):
             reason = str(answer["unreported_reason"])
@@ -306,11 +307,15 @@ def apply_fill(
                 continue
             # `PLAIN` is how the prompt says "the ordinary case" and is not a schema value,
             # so it becomes no reason at all -- the bare status it stands for.
-            target[name] = values.wrap(
-                None,
-                source="reported",
-                evidence="not_applicable",
-                reason=None if reason == PLAIN else reason,
+            values.put(
+                target,
+                name,
+                values.wrap(
+                    None,
+                    source="reported",
+                    evidence="not_applicable",
+                    reason=None if reason == PLAIN else reason,
+                ),
             )
             reasoned += 1
         else:

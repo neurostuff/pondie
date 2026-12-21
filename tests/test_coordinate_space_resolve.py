@@ -8,7 +8,9 @@ the coordinate parse had answered.
 
 from __future__ import annotations
 
+from pondie.formats import values
 from pondie.normalization.coordinate_space import resolve
+from pondie.schema import sidecar
 
 ANALYSIS = {"local_id": "a1", "coordinate_space": None, "tables": ["t1"]}
 #: The coordinate set that lists the analysis, keyed `k`.
@@ -85,8 +87,8 @@ def test_the_deriver_reads_the_same_lexicon_as_the_resolver(tmp_path):
     table_map = {"T1": "t1"}
 
     body = {"analyses": [{"tables": ["t1"], "coordinate_space": {"extraction_status": "absent"}}]}
-    assert derive_coordinate_spaces(body, parse, table_map) == ["analyses[0] -> MNI"]
-    assert body["analyses"][0]["coordinate_space"]["value"] == "MNI"
+    assert derive_coordinate_spaces(sidecar.own(body), parse, table_map) == ["analyses[0] -> MNI"]
+    assert values.unown(body)["analyses"][0]["coordinate_space"]["value"] == "MNI"
 
 
 def test_the_deriver_writes_nothing_for_a_space_no_rule_matched(tmp_path):
@@ -102,5 +104,5 @@ def test_the_deriver_writes_nothing_for_a_space_no_rule_matched(tmp_path):
     table_map = {"T1": "t1"}
 
     body = {"analyses": [{"tables": ["t1"], "coordinate_space": {"extraction_status": "absent"}}]}
-    assert derive_coordinate_spaces(body, parse, table_map) == []
-    assert body["analyses"][0]["coordinate_space"] == {"extraction_status": "absent"}
+    assert derive_coordinate_spaces(sidecar.own(body), parse, table_map) == []
+    assert values.unown(body)["analyses"][0]["coordinate_space"] == {"extraction_status": "absent"}

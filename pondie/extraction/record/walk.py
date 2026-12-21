@@ -24,7 +24,9 @@ thing it cares about. `drop_redundant_cell_levels` and `align_cell_levels` stay 
 they walk analyses and model terms together, which is a join and not a traversal.
 
 MUTATION IS SAFE. Each node's items are materialised before yielding, so a caller may assign
-to `slot.owner[slot.key]` or delete it while iterating -- which is what a repair does.
+to `slot.owner[slot.key]` or delete it while iterating -- which is what a repair does. A slot
+with an evidence entry is yielded as its `values.Field`: write it through the field, or
+replace it with `values.put` / remove it with `values.drop`, so the entry goes with it.
 """
 
 from __future__ import annotations
@@ -49,8 +51,8 @@ class Slot:
     owner_class: str
     key: str
     attribute: SlotDefinition
-    #: What is there now: an `ExtractedValue` for a field, an id or list of ids for a
-    #: reference.
+    #: What is there now: a `values.Field` for a slot with an evidence entry (assign one
+    #: with `values.put`, never `owner[key] =`), an id or list of ids for a reference.
     value: Any
     #: The dotted path `BuildReport` and the validator report under.
     path: str
@@ -137,7 +139,7 @@ def slots(
                 owner_class=class_name,
                 key=key,
                 attribute=attribute,
-                value=value,
+                value=values.field(node, key) or value,
                 path=f"{path}.{key}",
                 kind=kind,
             )

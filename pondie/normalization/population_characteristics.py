@@ -13,6 +13,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections import Counter
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from pondie.formats import values
@@ -304,8 +305,8 @@ def apply(record: dict) -> dict[str, int]:
     for group in record.get("groups") or []:
         if not isinstance(group, dict):
             continue
-        wrapper = group.get("population_characteristics")
-        if not isinstance(wrapper, dict):
+        wrapper = values.at(group, "population_characteristics")
+        if not isinstance(wrapper, Mapping):
             continue
         entries = strings_at(group, "population_characteristics")
         if not entries:
@@ -318,8 +319,10 @@ def apply(record: dict) -> dict[str, int]:
         tally["deduped"] += len(entries) - len(keep) - len(other) - tally_empty(verdicts)
         wrapper["value"] = keep
         if other:
-            group["other_characteristics"] = values.wrap(
-                other, source="generated", evidence="not_found"
+            values.put(
+                group,
+                "other_characteristics",
+                values.wrap(other, source="generated", evidence="not_found"),
             )
     return tally
 

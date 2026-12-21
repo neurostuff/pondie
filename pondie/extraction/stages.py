@@ -153,7 +153,7 @@ class _Base:
     def _write(self, paper: Paper, settings: Settings, payload: dict) -> Path:
         out = self.produces(paper, settings)
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(json.dumps(payload, indent=1, ensure_ascii=False) + "\n")
+        out.write_text(json.dumps(values.unown(payload), indent=1, ensure_ascii=False) + "\n")
         return out
 
 
@@ -180,6 +180,11 @@ def prompt_digest() -> str:
             if path.is_file()
         }
     )
+
+
+def _payload(path: Path) -> dict:
+    """A payload file, its wrappers split if it was written before they were."""
+    return sidecar.own(json.loads(path.read_text(encoding="utf-8")))
 
 
 def _manifest_value(text: str | None) -> dict:
@@ -291,7 +296,7 @@ class Tables(_Base):
         return StageOutcome(
             stage=self.name,
             study_id=paper.study_id,
-            produced=(self._write(paper, settings, {"tables": tables}),),
+            produced=(self._write(paper, settings, sidecar.own({"tables": tables})),),
             notes=(note,),
         )
 
@@ -532,7 +537,7 @@ class _ModelPass(_Base):
         judged = copy.deepcopy(payload)
         tables = Tables().produces(paper, settings)
         if tables.is_file():
-            judged.setdefault("tables", json.loads(tables.read_text("utf-8")).get("tables") or [])
+            judged.setdefault("tables", _payload(tables).get("tables") or [])
         parse = paper.parse if paper.parse.is_file() else None
         # Only once `tables` has run, as the merged repairs expect: before it the table a
         # reference names may yet be declared.
@@ -797,7 +802,9 @@ class Single(_ModelPass):
             self.name.value,
             len(declared),
         )
-        shown = json.dumps(payload.get("analyses") or [], ensure_ascii=False)[:60_000]
+        shown = json.dumps(values.unown(payload.get("analyses") or []), ensure_ascii=False)[
+            :60_000
+        ]
         context = (
             render.requirements_block({"required_entities": declared})
             + "\n\n## The analyses that reference them (already extracted; do not re-emit)\n\n"
@@ -985,7 +992,7 @@ class Fill(_Base):
         opened = closed = 0
 
         for target in targets:
-            payload = json.loads(target.read_text(encoding="utf-8"))
+            payload = _payload(target)
             first = len(slots.unsettled(payload, sch))
             opened += first
             for round_number in range(1, settings.fill_rounds + 1):
@@ -1048,7 +1055,8 @@ class Fill(_Base):
                     stage=_fix.AFTER_FILL,
                 )
                 target.write_text(
-                    json.dumps(payload, indent=1, ensure_ascii=False) + "\n", encoding="utf-8"
+                    json.dumps(values.unown(payload), indent=1, ensure_ascii=False) + "\n",
+                    encoding="utf-8",
                 )
                 if not (filled or reasoned):
                     # The round settled nothing, so the next one asks the same model the
@@ -1154,7 +1162,7 @@ class Evidence(_Base):
         totals = EvidenceCounts()
 
         for target in targets:
-            payload = json.loads(target.read_text(encoding="utf-8"))
+            payload = _payload(target)
             # Try finding a unique quote first.
             # If the value only occurs once in the paper,
             # then that's likely the evidence for that value.
@@ -1228,7 +1236,8 @@ class Evidence(_Base):
                 payload, quotes, literal=frozenset(literal), kept=frozenset(kept), starts=starts
             )
             target.write_text(
-                json.dumps(payload, indent=1, ensure_ascii=False) + "\n", encoding="utf-8"
+                json.dumps(values.unown(payload), indent=1, ensure_ascii=False) + "\n",
+                encoding="utf-8",
             )
 
         self._marker(paper, settings).write_text("", encoding="utf-8")

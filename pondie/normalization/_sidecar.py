@@ -92,14 +92,15 @@ def wrappers(body: dict, path: str) -> Iterator[dict]:
         for node in nodes:
             if not isinstance(node, dict):
                 continue
-            child = node.get(step)
+            child = values.at(node, step)
             if values.is_field(child):
                 child = values.value_of(child, True)
             nxt.extend(child if isinstance(child, list) else [child])
         nodes = nxt
     for node in nodes:
-        if isinstance(node, dict) and values.is_field(node.get(last)):
-            yield node[last]
+        found = values.at(node, last) if isinstance(node, dict) else None
+        if values.is_field(found):
+            yield found
 
 
 def annotate(

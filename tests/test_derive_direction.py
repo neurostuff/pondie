@@ -19,6 +19,8 @@ import pytest
 from pondie.extraction.sign_split import split_opposite_signs  # noqa: E402
 from pondie.extraction.record import direction as dd, fix
 from pondie.formats import record_links
+from pondie.formats import values
+from pondie.schema import sidecar
 
 # --- reading a contrast's own name ------------------------------------------
 
@@ -139,13 +141,14 @@ def test_the_mirror_is_named_for_the_half_it_holds_not_the_half_it_came_from():
         "effect": {"cells": [{"level": {"value": "FESZ"}, "direction": {"value": "positive"}}]},
     }
     withheld = {"name": "FESZ > NC (reversed)", "points": []}
+    described = sidecar.own({"analyses": [described]})["analyses"][0]
     mirrored = dd.mirror_analysis(described, withheld)
     # The cells say NC > FESZ, so a name saying "FESZ > NC" would contradict them -- and
     # would collide with the real analysis of that name on the same table.
-    assert mirrored["name"]["value"] == "FESZ > NC (reversed)"
-    assert mirrored["name"]["value"] != described["name"]["value"]
-    assert mirrored["name"]["value_source"] == "generated"
-    assert mirrored["name"]["evidence"]["status"] == "not_found"
+    assert values.at(mirrored, "name")["value"] == "FESZ > NC (reversed)"
+    assert values.at(mirrored, "name")["value"] != values.at(described, "name")["value"]
+    assert values.at(mirrored, "name")["value_source"] == "generated"
+    assert values.at(mirrored, "name")["evidence"]["status"] == "not_found"
 
 
 def test_a_mirror_with_no_parse_label_keeps_the_name_it_was_copied_from():
@@ -226,8 +229,8 @@ def test_the_build_fills_only_the_cells_the_model_gave_up_on():
             }
         ]
     }
-    filled = fix.fill_directions(body)
-    cells = body["analyses"][0]["effect"]["cells"]
+    filled = fix.fill_directions(sidecar.own(body))
+    cells = values.unown(body)["analyses"][0]["effect"]["cells"]
     assert cells[0]["direction"]["value"] == "positive"
     assert cells[0]["direction"]["value_source"] == "generated"
     # A rule that answers a sixth of the cells has no standing to overturn the pass on

@@ -11,6 +11,8 @@ from __future__ import annotations
 import pytest
 
 from pondie.normalization import population_characteristics as pc
+from pondie.formats import values
+from pondie.schema import sidecar
 
 #: The four categories the user named as unwanted, plus the forms the corpus sweep found for
 #: each rule. These must leave `population_characteristics`.
@@ -146,8 +148,8 @@ def test_apply_partitions_a_group_and_marks_the_moved_side_generated() -> None:
             }
         ]
     }
-    tally = pc.apply(record)
-    group = record["groups"][0]
+    tally = pc.apply(sidecar.own(record))
+    group = values.unown(record)["groups"][0]
     assert group["population_characteristics"]["value"] == ["Heavy drinkers"]
     assert group["other_characteristics"]["value"] == [
         "right-handed", "normal or corrected-to-normal vision"

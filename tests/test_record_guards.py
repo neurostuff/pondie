@@ -387,7 +387,7 @@ def test_the_stage_runs_against_a_real_paper(tmp_path, corpus):
     assert outcome.ok, outcome.reason
     assert asked, "the contradiction never reached the model"
     written = sidecar.read(records / "p.extraction.json")
-    resolved = written["inference_settings"][0]["correction_scope"]
+    resolved = values.at(written["inference_settings"][0], "correction_scope")
     assert values.read(resolved) == "roi"
     assert resolved["evidence"]["status"] == "present"
 
@@ -1059,7 +1059,7 @@ def test_a_value_the_pass_could_not_place_is_marked_generated(storage_schema):
     """
     from pondie.extraction.repair import guard as edit_module
 
-    record = {"groups": [{"local_id": "g", "name": unwarranted("patients")}]}
+    record = sidecar.own({"groups": [{"local_id": "g", "name": unwarranted("patients")}]})
     entity = record["groups"][0]
     edit_module.apply(
         storage_schema,
@@ -1070,7 +1070,7 @@ def test_a_value_the_pass_could_not_place_is_marked_generated(storage_schema):
         text="Methods. Participants answered an advertisement.",
     )
 
-    written = entity["recruitment_method"]
+    written = values.at(entity, "recruitment_method")
     assert written["evidence"]["status"] == "not_found"
     assert written["value_source"] == "generated", "no sentence, so not reported"
 
@@ -1080,7 +1080,7 @@ def test_a_value_the_pass_did_place_stays_reported(storage_schema):
     from pondie.extraction.repair import guard as edit_module
 
     quote = "Participants were recruited by newspaper advertisement in the local area."
-    record = {"groups": [{"local_id": "g", "name": unwarranted("patients")}]}
+    record = sidecar.own({"groups": [{"local_id": "g", "name": unwarranted("patients")}]})
     entity = record["groups"][0]
     edit_module.apply(
         storage_schema,
@@ -1091,7 +1091,7 @@ def test_a_value_the_pass_did_place_stays_reported(storage_schema):
         text=f"Methods. {quote}",
     )
 
-    written = entity["recruitment_method"]
+    written = values.at(entity, "recruitment_method")
     assert written["evidence"]["status"] == "present"
     assert written["value_source"] == "reported"
 
@@ -1159,7 +1159,7 @@ def test_a_nested_object_gains_prose_it_was_missing(storage_schema):
             }
         ]
     }
-    entity = record["tasks"][0]
+    entity = sidecar.own(record)["tasks"][0]
     edit_module.apply(
         storage_schema,
         record,
@@ -1169,7 +1169,7 @@ def test_a_nested_object_gains_prose_it_was_missing(storage_schema):
         text=f"Methods. In this study {said}, presented in blocks.",
     )
 
-    written = entity["conditions"][0]["description"]
+    written = values.at(entity["conditions"][0], "description")
     assert values.read(written) == said
     assert written["evidence"]["status"] == "present"
 
@@ -1221,7 +1221,7 @@ def test_a_nested_object_keeps_what_it_already_had(storage_schema):
             }
         ]
     }
-    entity = record["tasks"][0]
+    entity = sidecar.own(record)["tasks"][0]
     edit_module.apply(
         storage_schema,
         record,
@@ -1248,7 +1248,7 @@ def test_a_nested_object_the_record_does_not_have_is_not_invented(storage_schema
             }
         ]
     }
-    entity = record["tasks"][0]
+    entity = sidecar.own(record)["tasks"][0]
     edit_module.apply(
         storage_schema,
         record,

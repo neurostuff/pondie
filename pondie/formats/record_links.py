@@ -95,7 +95,7 @@ def list_under(record: dict[str, Any], key: str, owner: str, role: str | None) -
     if created:
         found = {"local_id": key, "analyses": []}
         if role:
-            found["role"] = values.wrap(role, source="generated", evidence="not_found")
+            values.put(found, "role", values.wrap(role, source="generated", evidence="not_found"))
         sets.append(found)
     listed = found.setdefault("analyses", [])
     if owner not in listed:

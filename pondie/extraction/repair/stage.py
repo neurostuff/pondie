@@ -49,7 +49,7 @@ from pondie.extraction.repair.propose import candidates, existing, sweep_order
 from pondie.extraction.record.fix.link import merge_restated_terms
 from pondie.extraction.record.fix.reachable import drop_unreachable
 from pondie.formats import parse_keys, record_links, values
-from pondie.schema import reader
+from pondie.schema import reader, sidecar
 from pondie.schema.reader import Schema
 from pondie.vocabularies.abbreviations import Abbreviations
 
@@ -304,7 +304,9 @@ def _withhold_signs(effect: MutableMapping[str, Any], _span: Any = None) -> list
     changed = []
     for index, cell in enumerate(effect.get("cells") or []):
         if _undirected(cell):
-            cell["direction"] = values.wrap(None, source="reported", evidence="not_applicable")
+            values.put(
+                cell, "direction", values.wrap(None, source="reported", evidence="not_applicable")
+            )
             changed.append(f"cells[{index}].direction: undirected -> not_reported")
     return changed
 
@@ -370,7 +372,7 @@ def _reverse_signs(analysis: MutableMapping[str, Any], span: Any = None) -> list
         if sign not in _SIGN:
             continue
         flipped = direction.reverse(sign)
-        cell["direction"] = edit_module.cited(flipped, span)
+        values.put(cell, "direction", edit_module.cited(flipped, span))
         changed.append(f"cells[{index}].direction: {sign} -> {flipped}")
     return changed
 
@@ -381,7 +383,7 @@ def _reverse_name(analysis: MutableMapping[str, Any], _span: Any = None) -> list
     swapped = direction.reverse_comparison(text) if isinstance(text, str) else None
     if swapped is None:
         return []
-    analysis["name"] = values.wrap(swapped, source="generated", evidence="not_found")
+    values.put(analysis, "name", values.wrap(swapped, source="generated", evidence="not_found"))
     return [f"name: {text!r} -> {swapped!r}"]
 
 
@@ -407,7 +409,7 @@ def _consequences(case: Case, value: str, owner: MutableMapping[str, Any], span:
     kept `whole_brain` that left its regions beside it settled nothing (33169525)."""
     done = []
     if case.clears and value in UNRESTRICTED and owner.get(case.clears):
-        owner[case.clears] = []
+        values.place(owner, case.clears, [])
         done.append(f"{case.clears} cleared")
     return done + (case.then[value](owner, span) if value in case.then else [])
 
@@ -451,6 +453,7 @@ def _name_regions(
             report.refused.append(Refusal("regions", why, proposal.get("name")))
             continue
         record.setdefault("regions", []).append(region)
+        sidecar.own(record)
         report.written.append(f"regions/{region['local_id']} created")
         named.append(region["local_id"])
     if not named:
@@ -458,6 +461,7 @@ def _name_regions(
         return
     class_name = sch.classes_by_container()[case.container]
     log = edit_module.apply(sch, record, class_name, entity, {case.names: named}, text)
+    sidecar.own(record)
     report.written += [f"{case.container}/{case.local_id}.{s}" for s, _v in log.written]
     report.refused += log.refused
     if log.written:
@@ -581,10 +585,11 @@ def adjudicate(
             report.refused.extend(refused)
             report.adjudicated.append(f"{case.id}: refused, {refused[0].why}")
             continue
-        owner[case.slot] = edit_module.cited(value, span)
+        values.put(owner, case.slot, edit_module.cited(value, span))
         also = _consequences(case, value, owner, span)
         report.adjudicated.append(f"{case.id}: {value}" + "".join(f"; {a}" for a in also))
         answered.append(case.id)
+    sidecar.own(record)
     # An answer counts only if the contradiction it answered is gone. "kept contrast" on
     # cells that still derive `omnibus` read as resolved while the record still disagreed.
     standing = {c.id for c in contradictions(record, sch)}
@@ -800,9 +805,11 @@ def _sweep(
                     report.refused.append(Refusal(container, why))
                     continue
                 record.setdefault(container, []).append(entity)
+                sidecar.own(record)
                 report.written.append(f"{container}/{entity['local_id']} created")
             log = edit_module.apply(
                 sch, record, class_name, entity, proposal, document, abbreviations
             )
+            sidecar.own(record)
             report.written += [f"{container}/{entity['local_id']}.{s}" for s, _v in log.written]
             report.refused += log.refused
